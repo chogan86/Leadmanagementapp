@@ -5,7 +5,10 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
-import Index from "./pages/Index";
+import Capture from "./pages/Capture";
+import Dashboard from "./pages/Dashboard";
+import Monthly from "./pages/Monthly";
+import Industries from "./pages/Industries";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -20,9 +23,10 @@ const App = () => (
           <Route path="/" element={<Home />} />
           <Route path="/login" element={<Login />} />
 
-          {/* Temporary: Index will become the app shell / dashboard later */}
-          <Route path="/capture" element={<Index />} />
-          <Route path="/dashboard" element={<Index />} />
+          <Route path="/capture" element={<Capture />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/monthly" element={<Monthly />} />
+          <Route path="/industries" element={<Industries />} />
 
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />

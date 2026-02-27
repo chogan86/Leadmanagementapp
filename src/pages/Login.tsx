@@ -53,7 +53,7 @@ export default function Login() {
                     },
                     radii: {
                       borderRadiusButton: "14px",
-                      borderRadiusInput: "14px",
+                      inputBorderRadius: "14px",
                     },
                   },
                 },

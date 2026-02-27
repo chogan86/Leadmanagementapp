@@ -1,0 +1,127 @@
+import { Link, NavLink, useLocation } from "react-router-dom";
+import { LogOut, ClipboardPlus, LayoutDashboard, CalendarRange, Factory } from "lucide-react";
+import qepoxyLogo from "@/assets/qepoxy-logos.png";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
+import { useSession } from "@/providers/SessionProvider";
+
+function TopBar() {
+  const { profile, signOut } = useSession();
+
+  return (
+    <div className="sticky top-0 z-40 border-b border-border/60 bg-background/85 backdrop-blur">
+      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3">
+        <Link to="/" className="flex items-center gap-3">
+          <img src={qepoxyLogo} alt="Qepoxy" className="h-8 w-auto" />
+          <div className="hidden sm:block">
+            <div className="text-sm font-semibold tracking-tight">Qepoxy Leads</div>
+            <div className="text-xs text-muted-foreground">
+              {profile?.role === "admin" ? "Admin Dashboard" : "BDM Capture"}
+            </div>
+          </div>
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <div className="hidden sm:block text-right">
+            <div className="text-sm font-medium leading-tight">
+              {profile?.full_name || "Signed in"}
+            </div>
+            <div className="text-xs text-muted-foreground">Role: {profile?.role ?? "—"}</div>
+          </div>
+          <Button
+            variant="outline"
+            className="rounded-xl"
+            onClick={() => void signOut()}
+          >
+            <LogOut className="mr-2 h-4 w-4" />
+            Sign out
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type NavItem = {
+  to: string;
+  label: string;
+  icon: React.ReactNode;
+  roles: Array<"bdm" | "admin">;
+};
+
+const navItems: NavItem[] = [
+  {
+    to: "/capture",
+    label: "Capture",
+    icon: <ClipboardPlus className="h-4 w-4" />,
+    roles: ["bdm", "admin"],
+  },
+  {
+    to: "/dashboard",
+    label: "Leads",
+    icon: <LayoutDashboard className="h-4 w-4" />,
+    roles: ["admin"],
+  },
+  {
+    to: "/monthly",
+    label: "Monthly",
+    icon: <CalendarRange className="h-4 w-4" />,
+    roles: ["admin"],
+  },
+  {
+    to: "/industries",
+    label: "Industries",
+    icon: <Factory className="h-4 w-4" />,
+    roles: ["admin"],
+  },
+];
+
+function BottomNav() {
+  const { profile } = useSession();
+  const location = useLocation();
+
+  const visible = navItems.filter((n) => (profile ? n.roles.includes(profile.role) : false));
+  if (!visible.length) return null;
+
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/90 backdrop-blur sm:hidden">
+      <div className="mx-auto flex max-w-6xl items-stretch justify-around px-2 py-2">
+        {visible.map((n) => {
+          const active = location.pathname.startsWith(n.to);
+          return (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              className={cn(
+                "flex w-full flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-xs",
+                active
+                  ? "bg-accent text-accent-foreground"
+                  : "text-muted-foreground hover:bg-muted",
+              )}
+            >
+              {n.icon}
+              <span className="font-medium">{n.label}</span>
+            </NavLink>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="min-h-screen bg-background">
+      <TopBar />
+
+      <div className="mx-auto w-full max-w-6xl px-4 py-6 pb-24 sm:pb-8">
+        <Card className="rounded-3xl border-border/60 bg-card/80 p-4 shadow-sm backdrop-blur sm:p-6">
+          {children}
+        </Card>
+      </div>
+
+      <BottomNav />
+    </div>
+  );
+}
