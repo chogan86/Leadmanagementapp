@@ -10,7 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
-import { Users, Edit2, Loader2, UserPlus } from "lucide-react";
+import { Users as UsersIcon, Edit2, Loader2, UserPlus } from "lucide-react";
 
 interface Profile {
   id: string;
@@ -91,7 +91,7 @@ export default function Users() {
         <div className="space-y-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
-              <Users className="h-6 w-6 text-primary" />
+              <UsersIcon className="h-6 w-6 text-primary" />
               <h1 className="text-2xl font-semibold tracking-tight">User Management</h1>
             </div>
             <p className="text-sm text-muted-foreground">
@@ -190,7 +190,7 @@ export default function Users() {
                         setFormData({ ...formData, role: value })
                       }
                     >
-                      <SelectTrigger id="role">
+                      <SelectTrigger id="role" className="w-full">
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
