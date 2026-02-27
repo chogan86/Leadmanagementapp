@@ -12,6 +12,7 @@ import Industries from "./pages/Industries";
 import Profile from "./pages/Profile";
 import Users from "./pages/Users";
 import LeadDetail from "./pages/LeadDetail";
+import Debug from "./pages/Debug";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -33,6 +34,7 @@ const App = () => (
           <Route path="/profile" element={<Profile />} />
           <Route path="/users" element={<Users />} />
           <Route path="/leads/:id" element={<LeadDetail />} />
+          <Route path="/debug" element={<Debug />} />
 
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
