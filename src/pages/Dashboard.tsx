@@ -1,20 +1,427 @@
+import { useState, useEffect } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth, RequireRole } from "@/components/auth/RequireAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { toast } from "sonner";
+import { Search, Filter, Download, Edit2, Loader2, DollarSign, Calendar, Building2, User, Phone, Mail } from "lucide-react";
+
+interface Lead {
+  id: number;
+  lead_source: string | null;
+  customer_name: string;
+  customer_contact: string | null;
+  customer_email: string | null;
+  project_description: string | null;
+  project_size: string | null;
+  power_required: boolean;
+  rubbish_removal: boolean;
+  budget: number | null;
+  timeframe: string | null;
+  industry_id: number | null;
+  status: string;
+  won_value: number | null;
+  created_by: string;
+  created_at: string;
+  updated_at: string;
+  status_changed_at: string;
+  industry_name?: string;
+  created_by_name?: string;
+}
+
+const STATUS_OPTIONS = [
+  { value: "new", label: "New", color: "bg-blue-500" },
+  { value: "contacted", label: "Contacted", color: "bg-yellow-500" },
+  { value: "qualified", label: "Qualified", color: "bg-purple-500" },
+  { value: "proposal", label: "Proposal", color: "bg-orange-500" },
+  { value: "won", label: "Won", color: "bg-green-500" },
+  { value: "lost", label: "Lost", color: "bg-red-500" },
+];
 
 export default function Dashboard() {
+  const [leads, setLeads] = useState<Lead[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
+  const [editForm, setEditForm] = useState({
+    status: "",
+    won_value: "",
+  });
+
+  useEffect(() => {
+    fetchLeads();
+  }, []);
+
+  const fetchLeads = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("leads")
+        .select(`
+          *,
+          industries(name),
+          profiles!leads_created_by_fkey(full_name)
+        `)
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      const formattedLeads = (data || []).map((lead: any) => ({
+        ...lead,
+        industry_name: lead.industries?.name,
+        created_by_name: lead.profiles?.full_name,
+      }));
+
+      setLeads(formattedLeads);
+    } catch (error) {
+      console.error("Error fetching leads:", error);
+      toast.error("Failed to load leads");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleEditClick = (lead: Lead) => {
+    setSelectedLead(lead);
+    setEditForm({
+      status: lead.status,
+      won_value: lead.won_value ? lead.won_value.toString() : "",
+    });
+    setEditDialogOpen(true);
+  };
+
+  const handleStatusUpdate = async () => {
+    if (!selectedLead) return;
+
+    try {
+      const updateData: any = {
+        status: editForm.status,
+      };
+
+      if (editForm.status === "won" && editForm.won_value) {
+        updateData.won_value = parseFloat(editForm.won_value);
+      } else if (editForm.status !== "won") {
+        updateData.won_value = null;
+      }
+
+      const { error } = await supabase
+        .from("leads")
+        .update(updateData)
+        .eq("id", selectedLead.id);
+
+      if (error) throw error;
+
+      toast.success("Lead updated successfully");
+      setEditDialogOpen(false);
+      fetchLeads();
+    } catch (error) {
+      console.error("Error updating lead:", error);
+      toast.error("Failed to update lead");
+    }
+  };
+
+  const filteredLeads = leads.filter((lead) => {
+    const matchesSearch =
+      lead.customer_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (lead.customer_contact && lead.customer_contact.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (lead.customer_email && lead.customer_email.toLowerCase().includes(searchTerm.toLowerCase())) ||
+      (lead.lead_source && lead.lead_source.toLowerCase().includes(searchTerm.toLowerCase()));
+
+    const matchesStatus = statusFilter === "all" || lead.status === statusFilter;
+
+    return matchesSearch && matchesStatus;
+  });
+
+  const getStatusBadge = (status: string) => {
+    const statusOption = STATUS_OPTIONS.find((s) => s.value === status);
+    return (
+      <Badge className={`${statusOption?.color || "bg-gray-500"} text-white`}>
+        {statusOption?.label || status}
+      </Badge>
+    );
+  };
+
+  const exportToCSV = () => {
+    const headers = [
+      "ID",
+      "Customer Name",
+      "Contact",
+      "Email",
+      "Source",
+      "Industry",
+      "Status",
+      "Budget",
+      "Won Value",
+      "Created By",
+      "Created At",
+    ];
+
+    const rows = filteredLeads.map((lead) => [
+      lead.id,
+      lead.customer_name,
+      lead.customer_contact || "",
+      lead.customer_email || "",
+      lead.lead_source || "",
+      lead.industry_name || "",
+      lead.status,
+      lead.budget || "",
+      lead.won_value || "",
+      lead.created_by_name || "",
+      new Date(lead.created_at).toLocaleDateString(),
+    ]);
+
+    const csvContent = [headers, ...rows]
+      .map((row) => row.map((cell) => `"${cell}"`).join(","))
+      .join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `leads-${new Date().toISOString().split("T")[0]}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+
+    toast.success("Leads exported successfully");
+  };
+
   return (
     <RequireAuth>
       <AppShell>
         <RequireRole allow={["admin"]} />
-        <div className="space-y-2">
-          <div className="text-2xl font-semibold tracking-tight">Lead dashboard</div>
-          <div className="text-sm text-muted-foreground">
-            Filter, progress, export, and report on leads.
+        <div className="space-y-6">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2">
+              <Filter className="h-6 w-6 text-primary" />
+              <h1 className="text-2xl font-semibold tracking-tight">Lead Dashboard</h1>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Filter, progress, export, and report on leads
+            </p>
           </div>
 
-          <div className="mt-6 rounded-2xl border border-border/60 bg-background/60 p-4 text-sm text-muted-foreground">
-            Next: I’m wiring the table + filters + status workflow.
+          {/* Filters */}
+          <Card className="border-border/60 bg-background/60">
+            <CardContent className="pt-6">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex-1">
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search by name, contact, email, or source..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                </div>
+                <div className="w-full sm:w-48">
+                  <Select value={statusFilter} onValueChange={setStatusFilter}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Filter by status" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Statuses</SelectItem>
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <Button onClick={exportToCSV} variant="outline">
+                  <Download className="mr-2 h-4 w-4" />
+                  Export CSV
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <Card className="border-border/60 bg-background/60">
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold">{leads.length}</div>
+                <div className="text-sm text-muted-foreground">Total Leads</div>
+              </CardContent>
+            </Card>
+            <Card className="border-border/60 bg-background/60">
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-green-600">
+                  {leads.filter((l) => l.status === "won").length}
+                </div>
+                <div className="text-sm text-muted-foreground">Won</div>
+              </CardContent>
+            </Card>
+            <Card className="border-border/60 bg-background/60">
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-red-600">
+                  {leads.filter((l) => l.status === "lost").length}
+                </div>
+                <div className="text-sm text-muted-foreground">Lost</div>
+              </CardContent>
+            </Card>
+            <Card className="border-border/60 bg-background/60">
+              <CardContent className="pt-6">
+                <div className="text-2xl font-bold text-blue-600">
+                  {leads.filter((l) => l.status === "new").length}
+                </div>
+                <div className="text-sm text-muted-foreground">New</div>
+              </CardContent>
+            </Card>
           </div>
+
+          {/* Leads Table */}
+          <Card className="border-border/60 bg-background/60">
+            <CardHeader>
+              <CardTitle>Leads ({filteredLeads.length})</CardTitle>
+            </CardHeader>
+            <CardContent>
+              {loading ? (
+                <div className="flex justify-center py-8">
+                  <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+                </div>
+              ) : filteredLeads.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  No leads found
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Customer</TableHead>
+                        <TableHead>Contact</TableHead>
+                        <TableHead>Source</TableHead>
+                        <TableHead>Industry</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Budget</TableHead>
+                        <TableHead>Created</TableHead>
+                        <TableHead className="text-right">Actions</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredLeads.map((lead) => (
+                        <TableRow key={lead.id}>
+                          <TableCell className="font-medium">{lead.customer_name}</TableCell>
+                          <TableCell>
+                            <div className="space-y-1">
+                              {lead.customer_contact && (
+                                <div className="flex items-center gap-1 text-sm">
+                                  <Phone className="h-3 w-3" />
+                                  {lead.customer_contact}
+                                </div>
+                              )}
+                              {lead.customer_email && (
+                                <div className="flex items-center gap-1 text-sm">
+                                  <Mail className="h-3 w-3" />
+                                  {lead.customer_email}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
+                          <TableCell>{lead.lead_source || "-"}</TableCell>
+                          <TableCell>{lead.industry_name || "-"}</TableCell>
+                          <TableCell>{getStatusBadge(lead.status)}</TableCell>
+                          <TableCell>
+                            {lead.budget ? `$${lead.budget.toLocaleString()}` : "-"}
+                          </TableCell>
+                          <TableCell>
+                            {new Date(lead.created_at).toLocaleDateString()}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleEditClick(lead)}
+                            >
+                              <Edit2 className="h-4 w-4" />
+                            </Button>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Edit Dialog */}
+          <Dialog open={editDialogOpen} onOpenChange={setEditDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Update Lead Status</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-4 py-4">
+                {selectedLead && (
+                  <div className="space-y-2">
+                    <div className="text-sm font-medium">Customer: {selectedLead.customer_name}</div>
+                    <div className="text-sm text-muted-foreground">
+                      Created: {new Date(selectedLead.created_at).toLocaleDateString()}
+                    </div>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="status">Status</Label>
+                  <Select
+                    value={editForm.status}
+                    onValueChange={(value) => setEditForm({ ...editForm, status: value })}
+                  >
+                    <SelectTrigger id="status">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {STATUS_OPTIONS.map((option) => (
+                        <SelectItem key={option.value} value={option.value}>
+                          {option.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                {editForm.status === "won" && (
+                  <div className="space-y-2">
+                    <Label htmlFor="won_value" className="flex items-center gap-2">
+                      <DollarSign className="h-4 w-4" />
+                      Won Value
+                    </Label>
+                    <Input
+                      id="won_value"
+                      type="number"
+                      step="0.01"
+                      placeholder="Enter the final contract value"
+                      value={editForm.won_value}
+                      onChange={(e) =>
+                        setEditForm({ ...editForm, won_value: e.target.value })
+                      }
+                    />
+                  </div>
+                )}
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setEditDialogOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleStatusUpdate}>Update Lead</Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </AppShell>
     </RequireAuth>
