@@ -17,11 +17,17 @@ import {
 import { Checkbox } from "@/components/ui/checkbox";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Loader2, Save, Building2, User, Mail, Phone, FileText, DollarSign, Calendar } from "lucide-react";
+import { Loader2, Save, Building2, User, Mail, Phone, FileText, DollarSign, Calendar, Camera, X, Image as ImageIcon } from "lucide-react";
 
 interface Industry {
   id: number;
   name: string;
+}
+
+interface Photo {
+  file: File;
+  preview: string;
+  url?: string;
 }
 
 export default function Capture() {
@@ -29,6 +35,8 @@ export default function Capture() {
   const [loading, setLoading] = useState(false);
   const [fetchingIndustries, setFetchingIndustries] = useState(true);
   const [industries, setIndustries] = useState<Industry[]>([]);
+  const [photos, setPhotos] = useState<Photo[]>([]);
+  const [uploadingPhotos, setUploadingPhotos] = useState(false);
 
   const [formData, setFormData] = useState({
     lead_source: "",
@@ -65,6 +73,77 @@ export default function Capture() {
     }
   };
 
+  const handlePhotoSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    const validFiles = files.filter(file => {
+      if (!file.type.startsWith('image/')) {
+        toast.error(`${file.name} is not an image`);
+        return false;
+      }
+      if (file.size > 10 * 1024 * 1024) {
+        toast.error(`${file.name} is too large (max 10MB)`);
+        return false;
+      }
+      return true;
+    });
+
+    const newPhotos: Photo[] = validFiles.map(file => ({
+      file,
+      preview: URL.createObjectURL(file),
+    }));
+
+    setPhotos(prev => [...prev, ...newPhotos]);
+  };
+
+  const removePhoto = (index: number) => {
+    setPhotos(prev => {
+      const newPhotos = [...prev];
+      URL.revokeObjectURL(newPhotos[index].preview);
+      newPhotos.splice(index, 1);
+      return newPhotos;
+    });
+  };
+
+  const uploadPhotos = async (leadId: number): Promise<void> => {
+    if (photos.length === 0) return;
+
+    setUploadingPhotos(true);
+
+    try {
+      for (const photo of photos) {
+        const fileExt = photo.file.name.split('.').pop();
+        const fileName = `${leadId}/${Date.now()}-${Math.random().toString(36).substring(7)}.${fileExt}`;
+        const filePath = `${fileName}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from('lead-photos')
+          .upload(filePath, photo.file);
+
+        if (uploadError) throw uploadError;
+
+        const { data: { publicUrl } } = supabase.storage
+          .from('lead-photos')
+          .getPublicUrl(filePath);
+
+        const { error: dbError } = await supabase
+          .from('lead_photos')
+          .insert({
+            lead_id: leadId,
+            photo_url: publicUrl,
+            created_by: session?.user?.id,
+          });
+
+        if (dbError) throw dbError;
+      }
+    } catch (error) {
+      console.error("Error uploading photos:", error);
+      toast.error("Failed to upload some photos");
+      throw error;
+    } finally {
+      setUploadingPhotos(false);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -81,7 +160,7 @@ export default function Capture() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.from("leads").insert({
+      const { data, error } = await supabase.from("leads").insert({
         lead_source: formData.lead_source || null,
         customer_name: formData.customer_name.trim(),
         customer_contact: formData.customer_contact.trim() || null,
@@ -94,9 +173,15 @@ export default function Capture() {
         timeframe: formData.timeframe.trim() || null,
         industry_id: formData.industry_id ? parseInt(formData.industry_id) : null,
         created_by: session.user.id,
-      });
+      }).select()
+      .single();
 
       if (error) throw error;
+
+      // Upload photos
+      if (photos.length > 0) {
+        await uploadPhotos(data.id);
+      }
 
       toast.success("Lead captured successfully!");
 
@@ -114,6 +199,10 @@ export default function Capture() {
         timeframe: "",
         industry_id: "",
       });
+
+      // Clean up photo previews
+      photos.forEach(photo => URL.revokeObjectURL(photo.preview));
+      setPhotos([]);
     } catch (error) {
       console.error("Error capturing lead:", error);
       toast.error("Failed to capture lead. Please try again.");
@@ -327,17 +416,72 @@ export default function Capture() {
                   </div>
                 </div>
 
+                {/* Photo Upload */}
+                <div className="space-y-3">
+                  <Label htmlFor="photos" className="flex items-center gap-2">
+                    <Camera className="h-4 w-4" />
+                    Photos
+                  </Label>
+                  <div className="flex items-center gap-2">
+                    <Input
+                      id="photos"
+                      type="file"
+                      accept="image/*"
+                      multiple
+                      onChange={handlePhotoSelect}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => document.getElementById('photos')?.click()}
+                      disabled={loading || uploadingPhotos}
+                    >
+                      <Camera className="mr-2 h-4 w-4" />
+                      Add Photos
+                    </Button>
+                    <span className="text-sm text-muted-foreground">
+                      {photos.length} photo{photos.length !== 1 ? 's' : ''} selected
+                    </span>
+                  </div>
+
+                  {/* Photo Previews */}
+                  {photos.length > 0 && (
+                    <div className="grid grid-cols-3 gap-2 mt-3">
+                      {photos.map((photo, index) => (
+                        <div key={index} className="relative group aspect-square rounded-lg overflow-hidden border border-border">
+                          <img
+                            src={photo.preview}
+                            alt={`Photo ${index + 1}`}
+                            className="w-full h-full object-cover"
+                          />
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            className="absolute top-1 right-1 h-6 w-6 opacity-0 group-hover:opacity-100 transition-opacity"
+                            onClick={() => removePhoto(index)}
+                            disabled={loading || uploadingPhotos}
+                          >
+                            <X className="h-3 w-3" />
+                          </Button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
                 {/* Submit Button */}
                 <Button
                   type="submit"
                   className="w-full"
-                  disabled={loading}
+                  disabled={loading || uploadingPhotos}
                   size="lg"
                 >
-                  {loading ? (
+                  {loading || uploadingPhotos ? (
                     <>
                       <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                      Saving...
+                      {uploadingPhotos ? 'Uploading photos...' : 'Saving...'}
                     </>
                   ) : (
                     <>

@@ -18,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Search, Filter, Download, Edit2, Eye, Loader2, DollarSign, Calendar, Building2, User, Phone, Mail, Plus } from "lucide-react";
+import { Search, Filter, Download, Edit2, Eye, Loader2, DollarSign, Calendar, Building2, User, Phone, Mail, Plus, Image as ImageIcon } from "lucide-react";
 
 interface Lead {
   id: number;
@@ -41,6 +41,7 @@ interface Lead {
   status_changed_at: string;
   industry_name?: string;
   created_by_name?: string;
+  photo_count?: number;
 }
 
 const STATUS_OPTIONS = [
@@ -87,6 +88,26 @@ export default function Dashboard() {
         industry_name: lead.industries?.name,
         created_by_name: lead.profiles?.full_name,
       }));
+
+      // Fetch photo counts for all leads
+      const leadIds = formattedLeads.map((l) => l.id);
+      if (leadIds.length > 0) {
+        const { data: photoData, error: photoError } = await supabase
+          .from("lead_photos")
+          .select("lead_id")
+          .in("lead_id", leadIds);
+
+        if (!photoError && photoData) {
+          const photoCounts = photoData.reduce((acc: Record<number, number>, photo: any) => {
+            acc[photo.lead_id] = (acc[photo.lead_id] || 0) + 1;
+            return acc;
+          }, {});
+
+          formattedLeads.forEach((lead: Lead) => {
+            lead.photo_count = photoCounts[lead.id] || 0;
+          });
+        }
+      }
 
       setLeads(formattedLeads);
     } catch (error) {
@@ -325,7 +346,17 @@ export default function Dashboard() {
                     <TableBody>
                       {filteredLeads.map((lead) => (
                         <TableRow key={lead.id}>
-                          <TableCell className="font-medium">{lead.customer_name}</TableCell>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-2">
+                              {lead.customer_name}
+                              {lead.photo_count && lead.photo_count > 0 && (
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                                  <ImageIcon className="h-3 w-3" />
+                                  {lead.photo_count}
+                                </div>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell>
                             <div className="space-y-1">
                               {lead.customer_contact && (

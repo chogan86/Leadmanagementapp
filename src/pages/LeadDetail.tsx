@@ -3,11 +3,22 @@ import { useParams, useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { useSession } from "@/providers/SessionProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2 } from "lucide-react";
+import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2, Trash2, Image as ImageIcon } from "lucide-react";
 
 interface Lead {
   id: number;
@@ -32,6 +43,12 @@ interface Lead {
   created_by_name?: string;
 }
 
+interface LeadPhoto {
+  id: string;
+  photo_url: string;
+  created_at: string;
+}
+
 const STATUS_OPTIONS = [
   { value: "new", label: "New", color: "bg-blue-500" },
   { value: "contacted", label: "Contacted", color: "bg-yellow-500" },
@@ -44,12 +61,17 @@ const STATUS_OPTIONS = [
 export default function LeadDetail() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const { session } = useSession();
   const [lead, setLead] = useState<Lead | null>(null);
+  const [photos, setPhotos] = useState<LeadPhoto[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deleting, setDeleting] = useState(false);
+  const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
   useEffect(() => {
     if (id) {
       fetchLead(id);
+      fetchPhotos(id);
     }
   }, [id]);
 
@@ -81,6 +103,50 @@ export default function LeadDetail() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const fetchPhotos = async (leadId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("lead_photos")
+        .select("*")
+        .eq("lead_id", parseInt(leadId))
+        .order("created_at", { ascending: true });
+
+      if (error) throw error;
+      setPhotos(data || []);
+    } catch (error) {
+      console.error("Error fetching photos:", error);
+    }
+  };
+
+  const handleDelete = async () => {
+    if (!lead) return;
+
+    setDeleting(true);
+
+    try {
+      const { error } = await supabase
+        .from("leads")
+        .delete()
+        .eq("id", lead.id);
+
+      if (error) throw error;
+
+      toast.success("Lead deleted successfully");
+      navigate("/dashboard");
+    } catch (error) {
+      console.error("Error deleting lead:", error);
+      toast.error("Failed to delete lead");
+    } finally {
+      setDeleting(false);
+      setShowDeleteDialog(false);
+    }
+  };
+
+  const canDelete = () => {
+    if (!lead || !session?.user?.id) return false;
+    return lead.created_by === session.user.id;
   };
 
   const getStatusBadge = (status: string) => {
@@ -138,7 +204,46 @@ export default function LeadDetail() {
                 {getStatusBadge(lead.status)}
               </div>
             </div>
+            {canDelete() && (
+              <Button
+                variant="destructive"
+                onClick={() => setShowDeleteDialog(true)}
+                disabled={deleting}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete Lead
+              </Button>
+            )}
           </div>
+
+          {/* Photos */}
+          {photos.length > 0 && (
+            <Card className="border-border/60 bg-background/60">
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <ImageIcon className="h-5 w-5" />
+                  Photos ({photos.length})
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3">
+                  {photos.map((photo) => (
+                    <div
+                      key={photo.id}
+                      className="aspect-square rounded-lg overflow-hidden border border-border hover:border-primary/50 transition-colors cursor-pointer"
+                      onClick={() => window.open(photo.photo_url, '_blank')}
+                    >
+                      <img
+                        src={photo.photo_url}
+                        alt="Lead photo"
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
 
           {/* Customer Information */}
           <Card className="border-border/60 bg-background/60">
@@ -283,6 +388,36 @@ export default function LeadDetail() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Delete Confirmation Dialog */}
+        <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete Lead</AlertDialogTitle>
+              <AlertDialogDescription>
+                Are you sure you want to delete this lead? This action cannot be undone.
+                All associated photos will also be deleted.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDelete}
+                disabled={deleting}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {deleting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Deleting...
+                  </>
+                ) : (
+                  "Delete"
+                )}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </AppShell>
     </RequireAuth>
   );
