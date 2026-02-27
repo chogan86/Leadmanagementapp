@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { RequireAuth, RequireRole } from "@/components/auth/RequireAuth";
+import { RequireAuth } from "@/components/auth/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -96,7 +96,6 @@ export default function LeadDetail() {
     return (
       <RequireAuth>
         <AppShell>
-          <RequireRole allow={["admin"]} />
           <div className="flex justify-center py-8">
             <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
           </div>
@@ -109,7 +108,6 @@ export default function LeadDetail() {
     return (
       <RequireAuth>
         <AppShell>
-          <RequireRole allow={["admin"]} />
           <div className="text-center py-8 text-muted-foreground">
             Lead not found
           </div>
@@ -121,7 +119,6 @@ export default function LeadDetail() {
   return (
     <RequireAuth>
       <AppShell>
-        <RequireRole allow={["admin"]} />
         <div className="space-y-6">
           {/* Header */}
           <div className="flex items-center justify-between">

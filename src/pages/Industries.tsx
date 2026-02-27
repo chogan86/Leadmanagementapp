@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { RequireAuth, RequireRole } from "@/components/auth/RequireAuth";
+import { RequireAuth } from "@/components/auth/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -125,7 +125,6 @@ export default function Industries() {
   return (
     <RequireAuth>
       <AppShell>
-        <RequireRole allow={["admin"]} />
         <div className="space-y-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { AppShell } from "@/components/layout/AppShell";
-import { RequireAuth, RequireRole } from "@/components/auth/RequireAuth";
+import { RequireAuth } from "@/components/auth/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -82,7 +82,6 @@ export default function Monthly() {
   return (
     <RequireAuth>
       <AppShell>
-        <RequireRole allow={["admin"]} />
         <div className="space-y-6">
           <div className="space-y-2">
             <div className="flex items-center gap-2">

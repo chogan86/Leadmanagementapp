@@ -17,7 +17,7 @@ function TopBar() {
           <div className="hidden sm:block">
             <div className="text-sm font-semibold tracking-tight">Qepoxy Leads</div>
             <div className="text-xs text-muted-foreground">
-              {profile?.role === "admin" ? "Admin Dashboard" : "BDM Capture"}
+              Lead Management System
             </div>
           </div>
         </Link>
@@ -52,28 +52,22 @@ type NavItem = {
 
 const navItems: NavItem[] = [
   {
-    to: "/capture",
-    label: "Capture",
-    icon: <ClipboardPlus className="h-4 w-4" />,
-    roles: ["bdm", "admin"],
-  },
-  {
     to: "/dashboard",
-    label: "Leads",
+    label: "Dashboard",
     icon: <LayoutDashboard className="h-4 w-4" />,
-    roles: ["admin"],
+    roles: ["bdm", "admin"],
   },
   {
     to: "/monthly",
     label: "Monthly",
     icon: <CalendarRange className="h-4 w-4" />,
-    roles: ["admin"],
+    roles: ["bdm", "admin"],
   },
   {
     to: "/industries",
     label: "Industries",
     icon: <Factory className="h-4 w-4" />,
-    roles: ["admin"],
+    roles: ["bdm", "admin"],
   },
   {
     to: "/users",

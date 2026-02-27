@@ -2,7 +2,7 @@ import { Navigate } from "react-router-dom";
 import { useSession } from "@/providers/SessionProvider";
 
 export default function Home() {
-  const { session, profile, loading } = useSession();
+  const { session, loading } = useSession();
 
   if (loading) {
     return (
@@ -16,9 +16,6 @@ export default function Home() {
     return <Navigate to="/login" replace />;
   }
 
-  if (profile?.role === "admin") {
-    return <Navigate to="/dashboard" replace />;
-  }
-
-  return <Navigate to="/capture" replace />;
+  // Everyone goes to dashboard now
+  return <Navigate to="/dashboard" replace />;
 }
