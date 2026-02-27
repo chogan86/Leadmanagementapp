@@ -1,5 +1,5 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { LogOut, ClipboardPlus, LayoutDashboard, CalendarRange, Factory } from "lucide-react";
+import { LogOut, ClipboardPlus, LayoutDashboard, CalendarRange, Factory, User, Users } from "lucide-react";
 import qepoxyLogo from "@/assets/qepoxy-logos.png";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -74,6 +74,18 @@ const navItems: NavItem[] = [
     label: "Industries",
     icon: <Factory className="h-4 w-4" />,
     roles: ["admin"],
+  },
+  {
+    to: "/users",
+    label: "Users",
+    icon: <Users className="h-4 w-4" />,
+    roles: ["admin"],
+  },
+  {
+    to: "/profile",
+    label: "Profile",
+    icon: <User className="h-4 w-4" />,
+    roles: ["bdm", "admin"],
   },
 ];
 

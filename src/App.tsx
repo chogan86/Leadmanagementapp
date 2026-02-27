@@ -9,6 +9,9 @@ import Capture from "./pages/Capture";
 import Dashboard from "./pages/Dashboard";
 import Monthly from "./pages/Monthly";
 import Industries from "./pages/Industries";
+import Profile from "./pages/Profile";
+import Users from "./pages/Users";
+import LeadDetail from "./pages/LeadDetail";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -27,6 +30,9 @@ const App = () => (
           <Route path="/dashboard" element={<Dashboard />} />
           <Route path="/monthly" element={<Monthly />} />
           <Route path="/industries" element={<Industries />} />
+          <Route path="/profile" element={<Profile />} />
+          <Route path="/users" element={<Users />} />
+          <Route path="/leads/:id" element={<LeadDetail />} />
 
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
