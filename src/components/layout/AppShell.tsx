@@ -35,7 +35,7 @@ function TopBar() {
             onClick={() => void signOut()}
           >
             <LogOut className="mr-2 h-4 w-4" />
-            Sign out
+            <span className="hidden sm:inline">Sign out</span>
           </Button>
         </div>
       </div>
@@ -124,8 +124,8 @@ function BottomNav() {
   if (!visible.length) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/90 backdrop-blur sm:hidden">
-      <div className="mx-auto flex max-w-6xl items-stretch justify-around px-2 py-2">
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border/60 bg-background/95 backdrop-blur sm:hidden">
+      <div className="mx-auto flex max-w-6xl items-stretch justify-around px-1 py-1">
         {visible.map((n) => {
           const active = location.pathname.startsWith(n.to);
           return (
@@ -133,14 +133,16 @@ function BottomNav() {
               key={n.to}
               to={n.to}
               className={cn(
-                "flex w-full flex-col items-center justify-center gap-1 rounded-2xl px-2 py-2 text-xs",
+                "flex w-full flex-col items-center justify-center gap-0.5 rounded-xl px-2 py-2 text-xs",
                 active
                   ? "bg-accent text-accent-foreground"
                   : "text-muted-foreground hover:bg-muted",
               )}
             >
-              {n.icon}
-              <span className="font-medium">{n.label}</span>
+              <div className="h-5 w-5 flex items-center justify-center">
+                {n.icon}
+              </div>
+              <span className="font-medium leading-tight">{n.label}</span>
             </NavLink>
           );
         })}

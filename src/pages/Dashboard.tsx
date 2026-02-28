@@ -272,9 +272,9 @@ export default function Dashboard() {
     <RequireAuth>
       <AppShell>
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="space-y-4">
             <div className="space-y-2">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Filter className="h-6 w-6 text-primary" />
                 <h1 className="text-2xl font-semibold tracking-tight">Lead Dashboard</h1>
                 {unansweredQuestions > 0 && (
@@ -287,14 +287,14 @@ export default function Dashboard() {
                 Filter, progress, export, and report on leads
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex flex-col sm:flex-row gap-2">
               {profile?.role === "admin" && (
-                <Button onClick={() => navigate("/users")} variant="outline">
+                <Button onClick={() => navigate("/users")} variant="outline" className="w-full sm:w-auto">
                   <UsersIcon className="mr-2 h-4 w-4" />
                   Manage Users
                 </Button>
               )}
-              <Button onClick={() => navigate("/capture")}>
+              <Button onClick={() => navigate("/capture")} className="w-full sm:w-auto">
                 <Plus className="mr-2 h-4 w-4" />
                 Capture Lead
               </Button>

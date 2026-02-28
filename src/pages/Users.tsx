@@ -271,7 +271,7 @@ export default function Users() {
       <AppShell>
         <RequireRole allow={["admin"]} />
         <div className="space-y-6">
-          <div className="flex items-center justify-between">
+          <div className="space-y-4">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <UsersIcon className="h-6 w-6 text-primary" />
@@ -281,7 +281,7 @@ export default function Users() {
                 Create users, manage roles, and reset passwords
               </p>
             </div>
-            <Button onClick={handleAddUser}>
+            <Button onClick={handleAddUser} className="w-full sm:w-auto">
               <UserPlus className="mr-2 h-4 w-4" />
               Add User
             </Button>
@@ -302,69 +302,130 @@ export default function Users() {
                   No users found
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Role</TableHead>
-                        <TableHead>Created</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {profiles.map((profile) => (
-                        <TableRow key={profile.id}>
-                          <TableCell className="font-medium">
-                            {profile.full_name || "—"}
-                          </TableCell>
-                          <TableCell>
-                            <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                                profile.role === "admin"
-                                  ? "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"
-                                  : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-                              }`}
-                            >
-                              {profile.role === "admin" ? "Admin" : "BDM"}
-                            </span>
-                          </TableCell>
-                          <TableCell>
-                            {new Date(profile.created_at).toLocaleDateString()}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
+                <>
+                  {/* Mobile Card View */}
+                  <div className="sm:hidden space-y-3">
+                    {profiles.map((profile) => (
+                      <Card key={profile.id} className="border-border/60 bg-background/60">
+                        <CardContent className="p-4">
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <h3 className="font-semibold">{profile.full_name || "—"}</h3>
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium mt-1 ${
+                                    profile.role === "admin"
+                                      ? "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"
+                                      : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                                  }`}
+                                >
+                                  {profile.role === "admin" ? "Admin" : "BDM"}
+                                </span>
+                              </div>
+                            </div>
+                            <div className="text-xs text-muted-foreground">
+                              Created: {new Date(profile.created_at).toLocaleDateString()}
+                            </div>
+                            <div className="flex gap-1 pt-2 border-t border-border/60">
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleEditClick(profile)}
-                                title="Edit user"
+                                className="flex-1"
                               >
-                                <Edit2 className="h-4 w-4" />
+                                <Edit2 className="mr-2 h-4 w-4" />
+                                Edit
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleResetPasswordClick(profile)}
-                                title="Reset password"
+                                className="flex-1"
                               >
-                                <KeyRound className="h-4 w-4" />
+                                <KeyRound className="mr-2 h-4 w-4" />
+                                Reset
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleDeleteClick(profile)}
-                                title="Delete user"
+                                className="flex-1 text-destructive"
                               >
-                                <Trash2 className="h-4 w-4 text-destructive" />
+                                <Trash2 className="mr-2 h-4 w-4" />
+                                Delete
                               </Button>
                             </div>
-                          </TableCell>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Role</TableHead>
+                          <TableHead>Created</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                      </TableHeader>
+                      <TableBody>
+                        {profiles.map((profile) => (
+                          <TableRow key={profile.id}>
+                            <TableCell className="font-medium">
+                              {profile.full_name || "—"}
+                            </TableCell>
+                            <TableCell>
+                              <span
+                                className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
+                                  profile.role === "admin"
+                                    ? "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"
+                                    : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                                }`}
+                              >
+                                {profile.role === "admin" ? "Admin" : "BDM"}
+                              </span>
+                            </TableCell>
+                            <TableCell>
+                              {new Date(profile.created_at).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditClick(profile)}
+                                  title="Edit user"
+                                >
+                                  <Edit2 className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleResetPasswordClick(profile)}
+                                  title="Reset password"
+                                >
+                                  <KeyRound className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteClick(profile)}
+                                  title="Delete user"
+                                >
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
