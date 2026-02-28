@@ -175,7 +175,6 @@ export default function Dashboard() {
     try {
       const updateData: any = {
         status: editForm.status,
-        status_changed_at: new Date().toISOString(),
       };
 
       if (editForm.status === "won" && editForm.won_value) {
