@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { Users as UsersIcon, Edit2, Loader2, UserPlus, Trash2, Mail, Lock } from "lucide-react";
+import { Users as UsersIcon, Edit2, Loader2, UserPlus, Trash2, Mail, Lock, KeyRound } from "lucide-react";
 
 interface Profile {
   id: string;
@@ -25,9 +25,11 @@ export default function Users() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [resetPasswordDialogOpen, setResetPasswordDialogOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [deletingProfile, setDeletingProfile] = useState<Profile | null>(null);
+  const [resettingProfile, setResettingProfile] = useState<Profile | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     full_name: "",
@@ -35,6 +37,7 @@ export default function Users() {
     password: "",
     role: "bdm" as "bdm" | "admin",
   });
+  const [newPassword, setNewPassword] = useState("");
 
   useEffect(() => {
     fetchProfiles();
@@ -79,6 +82,12 @@ export default function Users() {
       role: profile.role,
     });
     setDialogOpen(true);
+  };
+
+  const handleResetPasswordClick = (profile: Profile) => {
+    setResettingProfile(profile);
+    setNewPassword("");
+    setResetPasswordDialogOpen(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -158,6 +167,60 @@ export default function Users() {
     }
   };
 
+  const handleResetPassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!resettingProfile || !newPassword) {
+      toast.error("Password is required");
+      return;
+    }
+
+    if (newPassword.length < 6) {
+      toast.error("Password must be at least 6 characters");
+      return;
+    }
+
+    setSubmitting(true);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast.error("You must be logged in to reset passwords");
+        return;
+      }
+
+      const response = await fetch(
+        "https://rorrhkvoyvphkafldmui.supabase.co/functions/v1/reset-password",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            userId: resettingProfile.id,
+            newPassword: newPassword,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Failed to reset password");
+      }
+
+      toast.success("Password reset successfully");
+      setResetPasswordDialogOpen(false);
+    } catch (error) {
+      console.error("Error resetting password:", error);
+      toast.error(error instanceof Error ? error.message : "Failed to reset password");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
   const handleDeleteClick = (profile: Profile) => {
     setDeletingProfile(profile);
     setDeleteDialogOpen(true);
@@ -167,17 +230,39 @@ export default function Users() {
     if (!deletingProfile) return;
 
     try {
-      // Delete from auth.users (this will cascade to profiles)
-      const { error } = await supabase.auth.admin.deleteUser(deletingProfile.id);
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast.error("You must be logged in to delete users");
+        return;
+      }
 
-      if (error) throw error;
+      const response = await fetch(
+        "https://rorrhkvoyvphkafldmui.supabase.co/functions/v1/delete-user",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            userId: deletingProfile.id,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || data.message || "Failed to delete user");
+      }
 
       toast.success("User deleted successfully");
       setDeleteDialogOpen(false);
       fetchProfiles();
     } catch (error) {
       console.error("Error deleting user:", error);
-      toast.error("Failed to delete user");
+      toast.error(error instanceof Error ? error.message : "Failed to delete user");
     }
   };
 
@@ -193,7 +278,7 @@ export default function Users() {
                 <h1 className="text-2xl font-semibold tracking-tight">User Management</h1>
               </div>
               <p className="text-sm text-muted-foreground">
-                Manage user roles and information
+                Create users, manage roles, and reset passwords
               </p>
             </div>
             <Button onClick={handleAddUser}>
@@ -253,13 +338,23 @@ export default function Users() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleEditClick(profile)}
+                                title="Edit user"
                               >
                                 <Edit2 className="h-4 w-4" />
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
+                                onClick={() => handleResetPasswordClick(profile)}
+                                title="Reset password"
+                              >
+                                <KeyRound className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
                                 onClick={() => handleDeleteClick(profile)}
+                                title="Delete user"
                               >
                                 <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
@@ -366,6 +461,61 @@ export default function Users() {
                       </>
                     ) : (
                       isCreating ? "Create User" : "Update User"
+                    )}
+                  </Button>
+                </DialogFooter>
+              </form>
+            </DialogContent>
+          </Dialog>
+
+          {/* Reset Password Dialog */}
+          <Dialog open={resetPasswordDialogOpen} onOpenChange={setResetPasswordDialogOpen}>
+            <DialogContent>
+              <DialogHeader>
+                <DialogTitle>Reset Password</DialogTitle>
+              </DialogHeader>
+              <form onSubmit={handleResetPassword}>
+                <div className="space-y-4 py-4">
+                  <div className="space-y-2">
+                    <Label>User</Label>
+                    <div className="text-sm font-medium">
+                      {resettingProfile?.full_name || "—"}
+                    </div>
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="new_password" className="flex items-center gap-2">
+                      <Lock className="h-4 w-4" />
+                      New Password <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                      id="new_password"
+                      type="password"
+                      placeholder="Enter new password (min 6 characters)"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      required
+                      minLength={6}
+                      autoFocus
+                    />
+                  </div>
+                </div>
+                <DialogFooter>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setResetPasswordDialogOpen(false)}
+                    disabled={submitting}
+                  >
+                    Cancel
+                  </Button>
+                  <Button type="submit" disabled={submitting}>
+                    {submitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        Resetting...
+                      </>
+                    ) : (
+                      "Reset Password"
                     )}
                   </Button>
                 </DialogFooter>
