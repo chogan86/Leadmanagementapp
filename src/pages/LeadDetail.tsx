@@ -181,20 +181,36 @@ export default function LeadDetail() {
     try {
       const { data, error } = await supabase
         .from("lead_notes")
-        .select(`
-          *,
-          profiles!lead_notes_user_id_fkey(full_name),
-          answered_by_profile:profiles!lead_notes_answered_by_fkey(full_name)
-        `)
+        .select("*")
         .eq("lead_id", parseInt(leadId))
         .order("created_at", { ascending: false });
 
       if (error) throw error;
 
+      // Fetch user names separately
+      const userIds = [...new Set((data || []).map((note: any) => note.user_id).filter(Boolean))];
+      const answeredByIds = [...new Set((data || []).map((note: any) => note.answered_by).filter(Boolean))];
+
+      const allUserIds = [...new Set([...userIds, ...answeredByIds])];
+      const userNames: Record<string, string> = {};
+
+      if (allUserIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, full_name")
+          .in("id", allUserIds);
+
+        if (profiles) {
+          profiles.forEach((profile: any) => {
+            userNames[profile.id] = profile.full_name || "Unknown";
+          });
+        }
+      }
+
       const formattedNotes = (data || []).map((note: any) => ({
         ...note,
-        user_name: note.profiles?.full_name,
-        answered_by_name: note.answered_by_profile?.full_name,
+        user_name: userNames[note.user_id] || "Unknown",
+        answered_by_name: note.answered_by ? (userNames[note.answered_by] || "Unknown") : null,
       }));
 
       setNotes(formattedNotes);
