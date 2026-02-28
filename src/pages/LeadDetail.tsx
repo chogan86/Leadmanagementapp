@@ -51,9 +51,10 @@ interface LeadPhoto {
 
 const STATUS_OPTIONS = [
   { value: "new", label: "New", color: "bg-blue-500" },
-  { value: "contacted", label: "Contacted", color: "bg-yellow-500" },
-  { value: "qualified", label: "Qualified", color: "bg-purple-500" },
-  { value: "proposal", label: "Proposal", color: "bg-orange-500" },
+  { value: "required initial contact", label: "Required Initial Contact", color: "bg-yellow-500" },
+  { value: "requires site visit", label: "Requires Site Visit", color: "bg-orange-500" },
+  { value: "quoting stage", label: "Quoting Stage", color: "bg-purple-500" },
+  { value: "on hold", label: "On Hold", color: "bg-gray-500" },
   { value: "won", label: "Won", color: "bg-green-500" },
   { value: "lost", label: "Lost", color: "bg-red-500" },
 ];
