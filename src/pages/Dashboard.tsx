@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth } from "@/components/auth/RequireAuth";
 import { supabase } from "@/integrations/supabase/client";
+import { useSession } from "@/providers/SessionProvider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Search, Filter, Download, Edit2, Eye, Loader2, DollarSign, Calendar, Building2, User, Phone, Mail, Plus, Image as ImageIcon } from "lucide-react";
+import { Search, Filter, Download, Edit2, Eye, Loader2, DollarSign, Calendar, Building2, User, Phone, Mail, Plus, Image as ImageIcon, Users as UsersIcon } from "lucide-react";
 
 interface Lead {
   id: number;
@@ -55,6 +56,7 @@ const STATUS_OPTIONS = [
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { profile } = useSession();
   const [leads, setLeads] = useState<Lead[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState("");
@@ -236,10 +238,18 @@ export default function Dashboard() {
                 Filter, progress, export, and report on leads
               </p>
             </div>
-            <Button onClick={() => navigate("/capture")}>
-              <Plus className="mr-2 h-4 w-4" />
-              Capture Lead
-            </Button>
+            <div className="flex gap-2">
+              {profile?.role === "admin" && (
+                <Button onClick={() => navigate("/users")} variant="outline">
+                  <UsersIcon className="mr-2 h-4 w-4" />
+                  Manage Users
+                </Button>
+              )}
+              <Button onClick={() => navigate("/capture")}>
+                <Plus className="mr-2 h-4 w-4" />
+                Capture Lead
+              </Button>
+            </div>
           </div>
 
           {/* Filters */}

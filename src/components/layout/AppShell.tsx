@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { LogOut, ClipboardPlus, LayoutDashboard, CalendarRange, Factory, User, Users } from "lucide-react";
-import qepoxyLogo from "@/assets/qepoxy-logos.png";
+import qepoxyLogo from "@/@/assets/qepoxy-logos.png";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
@@ -83,6 +83,39 @@ const navItems: NavItem[] = [
   },
 ];
 
+function Sidebar() {
+  const { profile } = useSession();
+  const location = useLocation();
+
+  const visible = navItems.filter((n) => (profile ? n.roles.includes(profile.role) : false));
+  if (!visible.length) return null;
+
+  return (
+    <aside className="hidden lg:block w-64 flex-shrink-0">
+      <nav className="sticky top-24 space-y-1">
+        {visible.map((n) => {
+          const active = location.pathname.startsWith(n.to);
+          return (
+            <NavLink
+              key={n.to}
+              to={n.to}
+              className={cn(
+                "flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition-colors",
+                active
+                  ? "bg-primary text-primary-foreground"
+                  : "text-muted-foreground hover:bg-muted hover:text-foreground",
+              )}
+            >
+              {n.icon}
+              {n.label}
+            </NavLink>
+          );
+        })}
+      </nav>
+    </aside>
+  );
+}
+
 function BottomNav() {
   const { profile } = useSession();
   const location = useLocation();
@@ -121,10 +154,13 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-background">
       <TopBar />
 
-      <div className="mx-auto w-full max-w-6xl px-4 py-6 pb-24 sm:pb-8">
-        <Card className="rounded-3xl border-border/60 bg-card/80 p-4 shadow-sm backdrop-blur sm:p-6">
-          {children}
-        </Card>
+      <div className="mx-auto flex w-full max-w-6xl px-4 py-6 pb-24 sm:pb-8 gap-6">
+        <Sidebar />
+        <main className="flex-1 min-w-0">
+          <Card className="rounded-3xl border-border/60 bg-card/80 p-4 shadow-sm backdrop-blur sm:p-6">
+            {children}
+          </Card>
+        </main>
       </div>
 
       <BottomNav />
