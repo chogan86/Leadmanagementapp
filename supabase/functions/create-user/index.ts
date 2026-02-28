@@ -94,17 +94,19 @@ serve(async (req) => {
       })
     }
 
-    // Create profile with role
+    // Try to create profile, if it already exists (due to trigger), update it instead
     const { error: profileInsertError } = await supabase
       .from('profiles')
-      .insert({
+      .upsert({
         id: userData.user.id,
         full_name: full_name || null,
         role: role,
+      }, {
+        onConflict: 'id'
       })
 
     if (profileInsertError) {
-      console.error('[create-user] Error creating profile:', profileInsertError)
+      console.error('[create-user] Error upserting profile:', profileInsertError)
       // Rollback: delete the user if profile creation fails
       await supabase.auth.admin.deleteUser(userData.user.id)
       return new Response('Failed to create user profile', {
