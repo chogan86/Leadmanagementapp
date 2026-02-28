@@ -184,6 +184,8 @@ export default function Dashboard() {
         updateData.won_value = null;
       }
 
+      console.log("Updating lead with data:", updateData);
+
       const { error } = await supabase
         .from("leads")
         .update(updateData)
@@ -191,6 +193,7 @@ export default function Dashboard() {
 
       if (error) throw error;
 
+      console.log("Lead updated successfully");
       toast.success("Lead updated successfully");
       setEditDialogOpen(false);
       fetchLeads();

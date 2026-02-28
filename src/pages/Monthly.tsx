@@ -32,7 +32,16 @@ export default function Monthly() {
     setLoading(true);
     try {
       const startOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1);
+      // Set endOfMonth to the end of the last day (23:59:59.999)
       const endOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0);
+      endOfMonth.setHours(23, 59, 59, 999);
+
+      console.log("Fetching leads for date range:", {
+        startOfMonth: startOfMonth.toISOString(),
+        endOfMonth: endOfMonth.toISOString(),
+        startOfMonthLocal: startOfMonth.toLocaleString(),
+        endOfMonthLocal: endOfMonth.toLocaleString(),
+      });
 
       const { data, error } = await supabase
         .from("leads")
@@ -46,6 +55,8 @@ export default function Monthly() {
         .order("status_changed_at", { ascending: false });
 
       if (error) throw error;
+
+      console.log("Fetched leads:", data?.length, "leads");
 
       const formattedLeads = (data || []).map((lead: any) => ({
         ...lead,
