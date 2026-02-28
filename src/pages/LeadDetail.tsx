@@ -409,44 +409,46 @@ export default function LeadDetail() {
       <AppShell>
         <div className="space-y-6">
           {/* Header */}
-          <div className="flex items-center justify-between">
-            <div className="space-y-2">
-              <Button
-                variant="ghost"
-                onClick={() => navigate("/dashboard")}
-                className="mb-2"
-              >
-                <ArrowLeft className="mr-2 h-4 w-4" />
-                Back to Dashboard
-              </Button>
-              <div className="flex items-center gap-3">
+          <div className="space-y-4">
+            <Button
+              variant="ghost"
+              onClick={() => navigate("/dashboard")}
+              className="mb-2"
+            >
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Dashboard
+            </Button>
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div className="flex items-center gap-3 flex-wrap">
                 <h1 className="text-2xl font-semibold tracking-tight">
                   {lead.customer_name}
                 </h1>
                 {getStatusBadge(lead.status)}
               </div>
-            </div>
-            <div className="flex gap-2">
-              {canEdit() && (
-                <Button
-                  variant="outline"
-                  onClick={handleEditClick}
-                  disabled={editing}
-                >
-                  <Edit2 className="mr-2 h-4 w-4" />
-                  Edit Lead
-                </Button>
-              )}
-              {canDelete() && (
-                <Button
-                  variant="destructive"
-                  onClick={() => setShowDeleteDialog(true)}
-                  disabled={deleting}
-                >
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Delete Lead
-                </Button>
-              )}
+              <div className="flex gap-2">
+                {canEdit() && (
+                  <Button
+                    variant="outline"
+                    onClick={handleEditClick}
+                    disabled={editing}
+                    className="flex-1 sm:flex-none"
+                  >
+                    <Edit2 className="mr-2 h-4 w-4" />
+                    Edit Lead
+                  </Button>
+                )}
+                {canDelete() && (
+                  <Button
+                    variant="destructive"
+                    onClick={() => setShowDeleteDialog(true)}
+                    disabled={deleting}
+                    className="flex-1 sm:flex-none"
+                  >
+                    <Trash2 className="mr-2 h-4 w-4" />
+                    Delete Lead
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
 
@@ -501,18 +503,19 @@ export default function LeadDetail() {
                     Mark as question (needs answer)
                   </Label>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-col sm:flex-row gap-2">
                   <Textarea
                     placeholder={isQuestion ? "Ask a question about this lead..." : "Add a note about this lead..."}
                     value={newNote}
                     onChange={(e) => setNewNote(e.target.value)}
                     rows={2}
                     disabled={submittingNote}
+                    className="flex-1"
                   />
                   <Button
                     type="submit"
                     disabled={!newNote.trim() || submittingNote}
-                    className="self-end"
+                    className="sm:self-end"
                   >
                     {submittingNote ? (
                       <Loader2 className="h-4 w-4 animate-spin" />

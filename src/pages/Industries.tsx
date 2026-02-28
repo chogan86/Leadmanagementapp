@@ -161,28 +161,28 @@ export default function Industries() {
                   No industries found. Add your first industry to get started.
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Name</TableHead>
-                        <TableHead>Created</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {industries.map((industry) => (
-                        <TableRow key={industry.id}>
-                          <TableCell className="font-medium">{industry.name}</TableCell>
-                          <TableCell>
-                            {new Date(industry.created_at).toLocaleDateString()}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
+                <>
+                  {/* Mobile Card View */}
+                  <div className="sm:hidden space-y-3">
+                    {industries.map((industry) => (
+                      <Card key={industry.id} className="border-border/60 bg-background/60">
+                        <CardContent className="p-4">
+                          <div className="flex items-center justify-between">
+                            <div className="flex-1 min-w-0">
+                              <div className="flex items-center gap-2">
+                                <Building2 className="h-4 w-4 text-muted-foreground" />
+                                <h3 className="font-semibold">{industry.name}</h3>
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Created: {new Date(industry.created_at).toLocaleDateString()}
+                              </p>
+                            </div>
+                            <div className="flex gap-1">
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleEditClick(industry)}
+                                className="h-8 w-8 p-0"
                               >
                                 <Edit2 className="h-4 w-4" />
                               </Button>
@@ -190,16 +190,58 @@ export default function Industries() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleDeleteClick(industry)}
+                                className="h-8 w-8 p-0"
                               >
                                 <Trash2 className="h-4 w-4 text-destructive" />
                               </Button>
                             </div>
-                          </TableCell>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Name</TableHead>
+                          <TableHead>Created</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                      </TableHeader>
+                      <TableBody>
+                        {industries.map((industry) => (
+                          <TableRow key={industry.id}>
+                            <TableCell className="font-medium">{industry.name}</TableCell>
+                            <TableCell>
+                              {new Date(industry.created_at).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditClick(industry)}
+                                >
+                                  <Edit2 className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleDeleteClick(industry)}
+                                >
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

@@ -304,7 +304,7 @@ export default function Dashboard() {
           {/* Filters */}
           <Card className="border-border/60 bg-background/60">
             <CardContent className="pt-6">
-              <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex flex-col gap-3">
                 <div className="flex-1">
                   <div className="relative">
                     <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -316,7 +316,7 @@ export default function Dashboard() {
                     />
                   </div>
                 </div>
-                <div className="w-full sm:w-48">
+                <div className="grid grid-cols-2 gap-2">
                   <Select value={statusFilter} onValueChange={setStatusFilter}>
                     <SelectTrigger>
                       <SelectValue placeholder="Filter by status" />
@@ -330,15 +330,15 @@ export default function Dashboard() {
                       ))}
                     </SelectContent>
                   </Select>
+                  <Button
+                    variant={showOnlyUnanswered ? "default" : "outline"}
+                    onClick={() => setShowOnlyUnanswered(!showOnlyUnanswered)}
+                    className={showOnlyUnanswered ? "bg-red-600 hover:bg-red-700" : ""}
+                  >
+                    {showOnlyUnanswered ? "Show All" : "Needs Answer"}
+                  </Button>
                 </div>
-                <Button
-                  variant={showOnlyUnanswered ? "default" : "outline"}
-                  onClick={() => setShowOnlyUnanswered(!showOnlyUnanswered)}
-                  className={showOnlyUnanswered ? "bg-red-600 hover:bg-red-700" : ""}
-                >
-                  {showOnlyUnanswered ? "Show All" : "Needs Answer"}
-                </Button>
-                <Button onClick={exportToCSV} variant="outline">
+                <Button onClick={exportToCSV} variant="outline" className="w-full sm:w-auto">
                   <Download className="mr-2 h-4 w-4" />
                   Export CSV
                 </Button>
@@ -395,94 +395,186 @@ export default function Dashboard() {
                   No leads found
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Customer</TableHead>
-                        <TableHead>Contact</TableHead>
-                        <TableHead>Source</TableHead>
-                        <TableHead>Industry</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Budget</TableHead>
-                        <TableHead>Created</TableHead>
-                        <TableHead className="text-right">Actions</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredLeads.map((lead) => (
-                        <TableRow key={lead.id}>
-                          <TableCell className="font-medium">
-                            <div className="flex flex-col">
-                              <div className="flex items-center gap-2">
-                                <span>{lead.customer_name}</span>
-                                {leadsWithUnanswered.has(lead.id) && (
-                                  <Badge variant="destructive" className="text-xs">
-                                    Needs Answer
-                                  </Badge>
+                <>
+                  {/* Mobile Card View */}
+                  <div className="sm:hidden space-y-3">
+                    {filteredLeads.map((lead) => (
+                      <Card key={lead.id} className="border-border/60 bg-background/60">
+                        <CardContent className="p-4">
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="font-semibold text-base">{lead.customer_name}</h3>
+                                  {leadsWithUnanswered.has(lead.id) && (
+                                    <Badge variant="destructive" className="text-xs">
+                                      Needs Answer
+                                    </Badge>
+                                  )}
+                                </div>
+                                {lead.site_name && (
+                                  <p className="text-sm text-muted-foreground mt-1">{lead.site_name}</p>
                                 )}
                               </div>
-                              {lead.site_name && (
-                                <span className="text-xs text-muted-foreground">
-                                  {lead.site_name}
-                                </span>
+                              {getStatusBadge(lead.status)}
+                            </div>
+
+                            {lead.customer_contact && (
+                              <div className="flex items-center gap-2 text-sm">
+                                <Phone className="h-3 w-3 text-muted-foreground" />
+                                <span className="text-muted-foreground">{lead.customer_contact}</span>
+                              </div>
+                            )}
+
+                            {lead.customer_email && (
+                              <div className="flex items-center gap-2 text-sm">
+                                <Mail className="h-3 w-3 text-muted-foreground" />
+                                <span className="text-muted-foreground break-all">{lead.customer_email}</span>
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
+                              {lead.lead_source && (
+                                <span>Source: {lead.lead_source}</span>
                               )}
-                              {lead.photo_count && lead.photo_count > 0 && (
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
-                                  <ImageIcon className="h-3 w-3" />
-                                  {lead.photo_count} photo{lead.photo_count !== 1 ? 's' : ''}
-                                </div>
+                              {lead.industry_name && (
+                                <span>Industry: {lead.industry_name}</span>
                               )}
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <div className="space-y-1">
-                              {lead.customer_contact && (
-                                <div className="flex items-center gap-1 text-sm">
-                                  <Phone className="h-3 w-3" />
-                                  {lead.customer_contact}
-                                </div>
-                              )}
-                              {lead.customer_email && (
-                                <div className="flex items-center gap-1 text-sm">
-                                  <Mail className="h-3 w-3" />
-                                  {lead.customer_email}
-                                </div>
-                              )}
+
+                            {lead.budget && (
+                              <div className="flex items-center gap-2 text-sm">
+                                <DollarSign className="h-3 w-3 text-muted-foreground" />
+                                <span className="text-muted-foreground">Budget: ${lead.budget.toLocaleString()}</span>
+                              </div>
+                            )}
+
+                            {lead.photo_count && lead.photo_count > 0 && (
+                              <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                <ImageIcon className="h-3 w-3" />
+                                <span>{lead.photo_count} photo{lead.photo_count !== 1 ? 's' : ''}</span>
+                              </div>
+                            )}
+
+                            <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                              <span className="text-xs text-muted-foreground">
+                                Created: {new Date(lead.created_at).toLocaleDateString()}
+                              </span>
+                              <div className="flex gap-1">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => navigate(`/leads/${lead.id}`)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditClick(lead)}
+                                  className="h-8 w-8 p-0"
+                                >
+                                  <Edit2 className="h-4 w-4" />
+                                </Button>
+                              </div>
                             </div>
-                          </TableCell>
-                          <TableCell>{lead.lead_source || "-"}</TableCell>
-                          <TableCell>{lead.industry_name || "-"}</TableCell>
-                          <TableCell>{getStatusBadge(lead.status)}</TableCell>
-                          <TableCell>
-                            {lead.budget ? `$${lead.budget.toLocaleString()}` : "-"}
-                          </TableCell>
-                          <TableCell>
-                            {new Date(lead.created_at).toLocaleDateString()}
-                          </TableCell>
-                          <TableCell className="text-right">
-                            <div className="flex justify-end gap-2">
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => navigate(`/leads/${lead.id}`)}
-                              >
-                                <Eye className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                onClick={() => handleEditClick(lead)}
-                              >
-                                <Edit2 className="h-4 w-4" />
-                              </Button>
-                            </div>
-                          </TableCell>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Customer</TableHead>
+                          <TableHead>Contact</TableHead>
+                          <TableHead>Source</TableHead>
+                          <TableHead>Industry</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Budget</TableHead>
+                          <TableHead>Created</TableHead>
+                          <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                      </TableHeader>
+                      <TableBody>
+                        {filteredLeads.map((lead) => (
+                          <TableRow key={lead.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex flex-col">
+                                <div className="flex items-center gap-2">
+                                  <span>{lead.customer_name}</span>
+                                  {leadsWithUnanswered.has(lead.id) && (
+                                    <Badge variant="destructive" className="text-xs">
+                                      Needs Answer
+                                    </Badge>
+                                  )}
+                                </div>
+                                {lead.site_name && (
+                                  <span className="text-xs text-muted-foreground">
+                                    {lead.site_name}
+                                  </span>
+                                )}
+                                {lead.photo_count && lead.photo_count > 0 && (
+                                  <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
+                                    <ImageIcon className="h-3 w-3" />
+                                    {lead.photo_count} photo{lead.photo_count !== 1 ? 's' : ''}
+                                  </div>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <div className="space-y-1">
+                                {lead.customer_contact && (
+                                  <div className="flex items-center gap-1 text-sm">
+                                    <Phone className="h-3 w-3" />
+                                    {lead.customer_contact}
+                                  </div>
+                                )}
+                                {lead.customer_email && (
+                                  <div className="flex items-center gap-1 text-sm">
+                                    <Mail className="h-3 w-3" />
+                                    {lead.customer_email}
+                                  </div>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>{lead.lead_source || "-"}</TableCell>
+                            <TableCell>{lead.industry_name || "-"}</TableCell>
+                            <TableCell>{getStatusBadge(lead.status)}</TableCell>
+                            <TableCell>
+                              {lead.budget ? `$${lead.budget.toLocaleString()}` : "-"}
+                            </TableCell>
+                            <TableCell>
+                              {new Date(lead.created_at).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell className="text-right">
+                              <div className="flex justify-end gap-2">
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => navigate(`/leads/${lead.id}`)}
+                                >
+                                  <Eye className="h-4 w-4" />
+                                </Button>
+                                <Button
+                                  variant="ghost"
+                                  size="sm"
+                                  onClick={() => handleEditClick(lead)}
+                                >
+                                  <Edit2 className="h-4 w-4" />
+                                </Button>
+                              </div>
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

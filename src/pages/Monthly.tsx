@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Loader2, DollarSign, Calendar } from "lucide-react";
+import { ChevronLeft, ChevronRight, TrendingUp, TrendingDown, Loader2, DollarSign, Calendar, User } from "lucide-react";
 
 interface Lead {
   id: number;
@@ -134,8 +134,8 @@ export default function Monthly() {
                 >
                   <ChevronLeft className="h-4 w-4" />
                 </Button>
-                <div className="text-center">
-                  <h2 className="text-2xl font-bold">
+                <div className="text-center px-4">
+                  <h2 className="text-xl sm:text-2xl font-bold">
                     {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
                   </h2>
                 </div>
@@ -217,53 +217,108 @@ export default function Monthly() {
                   No won or lost leads for this month
                 </div>
               ) : (
-                <div className="overflow-x-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Customer</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Value</TableHead>
-                        <TableHead>Status Changed</TableHead>
-                        <TableHead>Created By</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {leads.map((lead) => (
-                        <TableRow key={lead.id}>
-                          <TableCell className="font-medium">
-                            <div className="flex items-center gap-2">
-                              <span>{lead.customer_name}</span>
-                              {lead.has_unanswered_questions && (
-                                <Badge variant="destructive" className="text-xs">
-                                  Needs Answer
-                                </Badge>
-                              )}
+                <>
+                  {/* Mobile Card View */}
+                  <div className="sm:hidden space-y-3">
+                    {leads.map((lead) => (
+                      <Card key={lead.id} className="border-border/60 bg-background/60">
+                        <CardContent className="p-4">
+                          <div className="space-y-3">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <h3 className="font-semibold text-base">{lead.customer_name}</h3>
+                                  {lead.has_unanswered_questions && (
+                                    <Badge variant="destructive" className="text-xs">
+                                      Needs Answer
+                                    </Badge>
+                                  )}
+                                </div>
+                              </div>
+                              <Badge
+                                className={
+                                  lead.status === "won"
+                                    ? "bg-green-500 text-white"
+                                    : "bg-red-500 text-white"
+                                }
+                              >
+                                {lead.status === "won" ? "Won" : "Lost"}
+                              </Badge>
                             </div>
-                          </TableCell>
-                          <TableCell>
-                            <Badge
-                              className={
-                                lead.status === "won"
-                                  ? "bg-green-500 text-white"
-                                  : "bg-red-500 text-white"
-                              }
-                            >
-                              {lead.status === "won" ? "Won" : "Lost"}
-                            </Badge>
-                          </TableCell>
-                          <TableCell>
-                            {lead.won_value ? `$${lead.won_value.toLocaleString()}` : "-"}
-                          </TableCell>
-                          <TableCell>
-                            {new Date(lead.status_changed_at).toLocaleDateString()}
-                          </TableCell>
-                          <TableCell>{lead.created_by_name || "-"}</TableCell>
+
+                            {lead.won_value && (
+                              <div className="flex items-center gap-2 text-sm">
+                                <DollarSign className="h-3 w-3 text-green-600" />
+                                <span className="text-green-600 font-semibold">
+                                  ${lead.won_value.toLocaleString()}
+                                </span>
+                              </div>
+                            )}
+
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <Calendar className="h-3 w-3" />
+                              <span>Status Changed: {new Date(lead.status_changed_at).toLocaleDateString()}</span>
+                            </div>
+
+                            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                              <User className="h-3 w-3" />
+                              <span>Created By: {lead.created_by_name || "—"}</span>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+
+                  {/* Desktop Table View */}
+                  <div className="hidden sm:block overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Customer</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Value</TableHead>
+                          <TableHead>Status Changed</TableHead>
+                          <TableHead>Created By</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
+                      </TableHeader>
+                      <TableBody>
+                        {leads.map((lead) => (
+                          <TableRow key={lead.id}>
+                            <TableCell className="font-medium">
+                              <div className="flex items-center gap-2">
+                                <span>{lead.customer_name}</span>
+                                {lead.has_unanswered_questions && (
+                                  <Badge variant="destructive" className="text-xs">
+                                    Needs Answer
+                                  </Badge>
+                                )}
+                              </div>
+                            </TableCell>
+                            <TableCell>
+                              <Badge
+                                className={
+                                  lead.status === "won"
+                                    ? "bg-green-500 text-white"
+                                    : "bg-red-500 text-white"
+                                }
+                              >
+                                {lead.status === "won" ? "Won" : "Lost"}
+                              </Badge>
+                            </TableCell>
+                            <TableCell>
+                              {lead.won_value ? `$${lead.won_value.toLocaleString()}` : "-"}
+                            </TableCell>
+                            <TableCell>
+                              {new Date(lead.status_changed_at).toLocaleDateString()}
+                            </TableCell>
+                            <TableCell>{lead.created_by_name || "-"}</TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>
