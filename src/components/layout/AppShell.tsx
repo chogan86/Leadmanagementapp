@@ -1,6 +1,6 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { LogOut, ClipboardPlus, LayoutDashboard, CalendarRange, Factory, User, Users } from "lucide-react";
-import qepoxyLogo from "@/@/assets/qepoxy-logos.png";
+import qepoxyLogo from "@/assets/qepoxy-logos.png";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
