@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
-import { Users as UsersIcon, Edit2, Loader2, UserPlus, Trash2 } from "lucide-react";
+import { Users as UsersIcon, Edit2, Loader2, UserPlus, Trash2, Mail, Lock } from "lucide-react";
 
 interface Profile {
   id: string;
@@ -25,10 +25,14 @@ export default function Users() {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [isCreating, setIsCreating] = useState(false);
   const [editingProfile, setEditingProfile] = useState<Profile | null>(null);
   const [deletingProfile, setDeletingProfile] = useState<Profile | null>(null);
+  const [submitting, setSubmitting] = useState(false);
   const [formData, setFormData] = useState({
     full_name: "",
+    email: "",
+    password: "",
     role: "bdm" as "bdm" | "admin",
   });
 
@@ -53,10 +57,25 @@ export default function Users() {
     }
   };
 
+  const handleAddUser = () => {
+    setIsCreating(true);
+    setEditingProfile(null);
+    setFormData({
+      full_name: "",
+      email: "",
+      password: "",
+      role: "bdm",
+    });
+    setDialogOpen(true);
+  };
+
   const handleEditClick = (profile: Profile) => {
+    setIsCreating(false);
     setEditingProfile(profile);
     setFormData({
       full_name: profile.full_name || "",
+      email: "",
+      password: "",
       role: profile.role,
     });
     setDialogOpen(true);
@@ -65,25 +84,77 @@ export default function Users() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (!editingProfile) return;
+    if (isCreating) {
+      // Create new user
+      if (!formData.email || !formData.password) {
+        toast.error("Email and password are required");
+        return;
+      }
 
-    try {
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          full_name: formData.full_name.trim() || null,
-          role: formData.role,
-        })
-        .eq("id", editingProfile.id);
+      setSubmitting(true);
 
-      if (error) throw error;
+      try {
+              const { data: { session } } = await supabase.auth.getSession();
+              
+              if (!session) {
+                toast.error("You must be logged in to create users");
+                return;
+              }
+      
+              const response = await fetch(
+                "https://rorrhkvoyvphkafldmui.supabase.co/functions/v1/create-user",
+                {
+                  method: "POST",
+                  headers: {
+                    "Content-Type": "application/json",
+                    Authorization: `Bearer ${session.access_token}`,
+                  },
+                  body: JSON.stringify({
+                    email: formData.email,
+                    password: formData.password,
+                    full_name: formData.full_name || null,
+                    role: formData.role,
+                  }),
+                }
+              );
 
-      toast.success("User updated successfully");
-      setDialogOpen(false);
-      fetchProfiles();
-    } catch (error) {
-      console.error("Error updating user:", error);
-      toast.error("Failed to update user");
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || data.message || "Failed to create user");
+        }
+
+        toast.success("User created successfully");
+        setDialogOpen(false);
+        fetchProfiles();
+      } catch (error) {
+        console.error("Error creating user:", error);
+        toast.error(error instanceof Error ? error.message : "Failed to create user");
+      } finally {
+        setSubmitting(false);
+      }
+    } else {
+      // Update existing user
+      if (!editingProfile) return;
+
+      try {
+        const { error } = await supabase
+          .from("profiles")
+          .update({
+            full_name: formData.full_name.trim() || null,
+            role: formData.role,
+          })
+          .eq("id", editingProfile.id);
+
+        if (error) throw error;
+
+        toast.success("User updated successfully");
+        setDialogOpen(false);
+        fetchProfiles();
+      } catch (error) {
+        console.error("Error updating user:", error);
+        toast.error("Failed to update user");
+      }
     }
   };
 
@@ -115,14 +186,20 @@ export default function Users() {
       <AppShell>
         <RequireRole allow={["admin"]} />
         <div className="space-y-6">
-          <div className="space-y-2">
-            <div className="flex items-center gap-2">
-              <UsersIcon className="h-6 w-6 text-primary" />
-              <h1 className="text-2xl font-semibold tracking-tight">User Management</h1>
+          <div className="flex items-center justify-between">
+            <div className="space-y-2">
+              <div className="flex items-center gap-2">
+                <UsersIcon className="h-6 w-6 text-primary" />
+                <h1 className="text-2xl font-semibold tracking-tight">User Management</h1>
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Manage user roles and information
+              </p>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Manage user roles and information
-            </p>
+            <Button onClick={handleAddUser}>
+              <UserPlus className="mr-2 h-4 w-4" />
+              Add User
+            </Button>
           </div>
 
           {/* Users Table */}
@@ -197,14 +274,52 @@ export default function Users() {
             </CardContent>
           </Card>
 
-          {/* Edit Dialog */}
+          {/* Create/Edit Dialog */}
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogContent>
               <DialogHeader>
-                <DialogTitle>Edit User</DialogTitle>
+                <DialogTitle>{isCreating ? "Create New User" : "Edit User"}</DialogTitle>
               </DialogHeader>
               <form onSubmit={handleSubmit}>
                 <div className="space-y-4 py-4">
+                  {isCreating && (
+                    <>
+                      <div className="space-y-2">
+                        <Label htmlFor="email" className="flex items-center gap-2">
+                          <Mail className="h-4 w-4" />
+                          Email <span className="text-destructive">*</span>
+                        </Label>
+                        <Input
+                          id="email"
+                          type="email"
+                          placeholder="user@example.com"
+                          value={formData.email}
+                          onChange={(e) =>
+                            setFormData({ ...formData, email: e.target.value })
+                          }
+                          required
+                          autoFocus
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="password" className="flex items-center gap-2">
+                          <Lock className="h-4 w-4" />
+                          Password <span className="text-destructive">*</span>
+                        </Label>
+                        <Input
+                          id="password"
+                          type="password"
+                          placeholder="Enter password (min 6 characters)"
+                          value={formData.password}
+                          onChange={(e) =>
+                            setFormData({ ...formData, password: e.target.value })
+                          }
+                          required
+                          minLength={6}
+                        />
+                      </div>
+                    </>
+                  )}
                   <div className="space-y-2">
                     <Label htmlFor="full_name">Full Name</Label>
                     <Input
@@ -214,7 +329,6 @@ export default function Users() {
                       onChange={(e) =>
                         setFormData({ ...formData, full_name: e.target.value })
                       }
-                      autoFocus
                     />
                   </div>
                   <div className="space-y-2">
@@ -240,10 +354,20 @@ export default function Users() {
                     type="button"
                     variant="outline"
                     onClick={() => setDialogOpen(false)}
+                    disabled={submitting}
                   >
                     Cancel
                   </Button>
-                  <Button type="submit">Update User</Button>
+                  <Button type="submit" disabled={submitting}>
+                    {submitting ? (
+                      <>
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                        {isCreating ? "Creating..." : "Updating..."}
+                      </>
+                    ) : (
+                      isCreating ? "Create User" : "Update User"
+                    )}
+                  </Button>
                 </DialogFooter>
               </form>
             </DialogContent>
