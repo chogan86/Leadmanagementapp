@@ -16,6 +16,7 @@ interface Lead {
   created_at: string;
   status_changed_at: string;
   created_by_name?: string;
+  has_unanswered_questions?: boolean;
 }
 
 export default function Monthly() {
@@ -50,6 +51,24 @@ export default function Monthly() {
         ...lead,
         created_by_name: lead.profiles?.full_name,
       }));
+
+      // Fetch unanswered questions for all leads
+      const leadIds = formattedLeads.map((l) => l.id);
+      if (leadIds.length > 0) {
+        const { data: questionsData, error: questionsError } = await supabase
+          .from("lead_notes")
+          .select("lead_id")
+          .in("lead_id", leadIds)
+          .eq("is_question", true)
+          .eq("is_answered", false);
+
+        if (!questionsError && questionsData) {
+          const leadsWithQuestions = new Set(questionsData.map((q: any) => q.lead_id));
+          formattedLeads.forEach((lead: Lead) => {
+            lead.has_unanswered_questions = leadsWithQuestions.has(lead.id);
+          });
+        }
+      }
 
       setLeads(formattedLeads);
     } catch (error) {
@@ -201,7 +220,16 @@ export default function Monthly() {
                     <TableBody>
                       {leads.map((lead) => (
                         <TableRow key={lead.id}>
-                          <TableCell className="font-medium">{lead.customer_name}</TableCell>
+                          <TableCell className="font-medium">
+                            <div className="flex items-center gap-2">
+                              <span>{lead.customer_name}</span>
+                              {lead.has_unanswered_questions && (
+                                <Badge variant="destructive" className="text-xs">
+                                  Needs Answer
+                                </Badge>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell>
                             <Badge
                               className={

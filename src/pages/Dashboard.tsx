@@ -74,6 +74,8 @@ export default function Dashboard() {
     won_value: "",
   });
   const [unansweredQuestions, setUnansweredQuestions] = useState(0);
+  const [leadsWithUnanswered, setLeadsWithUnanswered] = useState<Set<number>>(new Set());
+  const [showOnlyUnanswered, setShowOnlyUnanswered] = useState(false);
 
   useEffect(() => {
     fetchLeads();
@@ -116,6 +118,21 @@ export default function Dashboard() {
           formattedLeads.forEach((lead: Lead) => {
             lead.photo_count = photoCounts[lead.id] || 0;
           });
+        }
+
+        // Fetch unanswered questions for all leads
+        const { data: questionsData, error: questionsError } = await supabase
+          .from("lead_notes")
+          .select("lead_id")
+          .in("lead_id", leadIds)
+          .eq("is_question", true)
+          .eq("is_answered", false);
+
+        if (!questionsError && questionsData) {
+          const leadsWithQuestions = new Set(questionsData.map((q: any) => q.lead_id));
+          setLeadsWithUnanswered(leadsWithQuestions);
+        } else {
+          setLeadsWithUnanswered(new Set());
         }
       }
 
@@ -190,8 +207,9 @@ export default function Dashboard() {
       (lead.lead_source && lead.lead_source.toLowerCase().includes(searchTerm.toLowerCase()));
 
     const matchesStatus = statusFilter === "all" || lead.status === statusFilter;
+    const matchesUnanswered = !showOnlyUnanswered || leadsWithUnanswered.has(lead.id);
 
-    return matchesSearch && matchesStatus;
+    return matchesSearch && matchesStatus && matchesUnanswered;
   });
 
   const getStatusBadge = (status: string) => {
@@ -310,6 +328,13 @@ export default function Dashboard() {
                     </SelectContent>
                   </Select>
                 </div>
+                <Button
+                  variant={showOnlyUnanswered ? "default" : "outline"}
+                  onClick={() => setShowOnlyUnanswered(!showOnlyUnanswered)}
+                  className={showOnlyUnanswered ? "bg-red-600 hover:bg-red-700" : ""}
+                >
+                  {showOnlyUnanswered ? "Show All" : "Needs Answer"}
+                </Button>
                 <Button onClick={exportToCSV} variant="outline">
                   <Download className="mr-2 h-4 w-4" />
                   Export CSV
@@ -386,7 +411,14 @@ export default function Dashboard() {
                         <TableRow key={lead.id}>
                           <TableCell className="font-medium">
                             <div className="flex flex-col">
-                              <span>{lead.customer_name}</span>
+                              <div className="flex items-center gap-2">
+                                <span>{lead.customer_name}</span>
+                                {leadsWithUnanswered.has(lead.id) && (
+                                  <Badge variant="destructive" className="text-xs">
+                                    Needs Answer
+                                  </Badge>
+                                )}
+                              </div>
                               {lead.site_name && (
                                 <span className="text-xs text-muted-foreground">
                                   {lead.site_name}
