@@ -25,12 +25,17 @@ interface Lead {
   id: number;
   lead_source: string | null;
   customer_name: string;
+  site_name: string | null;
+  site_address: string | null;
   customer_contact: string | null;
   customer_email: string | null;
   project_description: string | null;
   project_size: string | null;
   power_required: boolean;
   rubbish_removal: boolean;
+  construction_site: boolean;
+  night_works: boolean;
+  weekend_works: boolean;
   budget: number | null;
   timeframe: string | null;
   industry_id: number | null;
@@ -358,12 +363,17 @@ export default function Dashboard() {
                       {filteredLeads.map((lead) => (
                         <TableRow key={lead.id}>
                           <TableCell className="font-medium">
-                            <div className="flex items-center gap-2">
-                              {lead.customer_name}
+                            <div className="flex flex-col">
+                              <span>{lead.customer_name}</span>
+                              {lead.site_name && (
+                                <span className="text-xs text-muted-foreground">
+                                  {lead.site_name}
+                                </span>
+                              )}
                               {lead.photo_count && lead.photo_count > 0 && (
-                                <div className="flex items-center gap-1 text-xs text-muted-foreground bg-muted px-2 py-0.5 rounded-full">
+                                <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                                   <ImageIcon className="h-3 w-3" />
-                                  {lead.photo_count}
+                                  {lead.photo_count} photo{lead.photo_count !== 1 ? 's' : ''}
                                 </div>
                               )}
                             </div>

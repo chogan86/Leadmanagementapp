@@ -41,12 +41,17 @@ export default function Capture() {
   const [formData, setFormData] = useState({
     lead_source: "",
     customer_name: "",
+    site_name: "",
+    site_address: "",
     customer_contact: "",
     customer_email: "",
     project_description: "",
     project_size: "",
     power_required: false,
     rubbish_removal: false,
+    construction_site: false,
+    night_works: false,
+    weekend_works: false,
     budget: "",
     timeframe: "",
     industry_id: "",
@@ -163,12 +168,17 @@ export default function Capture() {
       const { data, error } = await supabase.from("leads").insert({
         lead_source: formData.lead_source || null,
         customer_name: formData.customer_name.trim(),
+        site_name: formData.site_name.trim() || null,
+        site_address: formData.site_address.trim() || null,
         customer_contact: formData.customer_contact.trim() || null,
         customer_email: formData.customer_email.trim() || null,
         project_description: formData.project_description.trim() || null,
         project_size: formData.project_size.trim() || null,
         power_required: formData.power_required,
         rubbish_removal: formData.rubbish_removal,
+        construction_site: formData.construction_site,
+        night_works: formData.night_works,
+        weekend_works: formData.weekend_works,
         budget: formData.budget ? parseFloat(formData.budget) : null,
         timeframe: formData.timeframe.trim() || null,
         industry_id: formData.industry_id ? parseInt(formData.industry_id) : null,
@@ -189,12 +199,17 @@ export default function Capture() {
       setFormData({
         lead_source: "",
         customer_name: "",
+        site_name: "",
+        site_address: "",
         customer_contact: "",
         customer_email: "",
         project_description: "",
         project_size: "",
         power_required: false,
         rubbish_removal: false,
+        construction_site: false,
+        night_works: false,
+        weekend_works: false,
         budget: "",
         timeframe: "",
         industry_id: "",
@@ -261,6 +276,32 @@ export default function Capture() {
                       setFormData({ ...formData, customer_name: e.target.value })
                     }
                     required
+                  />
+                </div>
+
+                {/* Site Name */}
+                <div className="space-y-2">
+                  <Label htmlFor="site_name">Site Name</Label>
+                  <Input
+                    id="site_name"
+                    placeholder="Enter site name"
+                    value={formData.site_name}
+                    onChange={(e) =>
+                      setFormData({ ...formData, site_name: e.target.value })
+                    }
+                  />
+                </div>
+
+                {/* Site Address */}
+                <div className="space-y-2">
+                  <Label htmlFor="site_address">Site Address</Label>
+                  <Input
+                    id="site_address"
+                    placeholder="Enter site address"
+                    value={formData.site_address}
+                    onChange={(e) =>
+                      setFormData({ ...formData, site_address: e.target.value })
+                    }
                   />
                 </div>
 
@@ -412,6 +453,45 @@ export default function Capture() {
                     />
                     <Label htmlFor="rubbish_removal" className="cursor-pointer">
                       Rubbish Removal Required
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="construction_site"
+                      checked={formData.construction_site}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, construction_site: checked as boolean })
+                      }
+                    />
+                    <Label htmlFor="construction_site" className="cursor-pointer">
+                      Construction Site?
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="night_works"
+                      checked={formData.night_works}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, night_works: checked as boolean })
+                      }
+                    />
+                    <Label htmlFor="night_works" className="cursor-pointer">
+                      Night Works?
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="weekend_works"
+                      checked={formData.weekend_works}
+                      onCheckedChange={(checked) =>
+                        setFormData({ ...formData, weekend_works: checked as boolean })
+                      }
+                    />
+                    <Label htmlFor="weekend_works" className="cursor-pointer">
+                      Weekend Works?
                     </Label>
                   </div>
                 </div>

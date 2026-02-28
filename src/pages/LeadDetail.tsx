@@ -24,12 +24,17 @@ interface Lead {
   id: number;
   lead_source: string | null;
   customer_name: string;
+  site_name: string | null;
+  site_address: string | null;
   customer_contact: string | null;
   customer_email: string | null;
   project_description: string | null;
   project_size: string | null;
   power_required: boolean;
   rubbish_removal: boolean;
+  construction_site: boolean;
+  night_works: boolean;
+  weekend_works: boolean;
   budget: number | null;
   timeframe: string | null;
   industry_id: number | null;
@@ -265,6 +270,18 @@ export default function LeadDetail() {
                     <span>{lead.customer_email}</span>
                   </div>
                 )}
+                {lead.site_name && (
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>Site: {lead.site_name}</span>
+                  </div>
+                )}
+                {lead.site_address && (
+                  <div className="flex items-center gap-2">
+                    <Building2 className="h-4 w-4 text-muted-foreground" />
+                    <span>Address: {lead.site_address}</span>
+                  </div>
+                )}
                 {lead.lead_source && (
                   <div className="flex items-center gap-2">
                     <Building2 className="h-4 w-4 text-muted-foreground" />
@@ -359,6 +376,30 @@ export default function LeadDetail() {
                     <X className="h-4 w-4 text-muted-foreground" />
                   )}
                   <span className="text-sm">Rubbish Removal Required</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {lead.construction_site ? (
+                    <Check className="h-4 w-4 text-green-600" />
+                  ) : (
+                    <X className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className="text-sm">Construction Site</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {lead.night_works ? (
+                    <Check className="h-4 w-4 text-green-600" />
+                  ) : (
+                    <X className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className="text-sm">Night Works</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  {lead.weekend_works ? (
+                    <Check className="h-4 w-4 text-green-600" />
+                  ) : (
+                    <X className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <span className="text-sm">Weekend Works</span>
                 </div>
               </div>
             </CardContent>
