@@ -73,9 +73,11 @@ export default function Dashboard() {
     status: "",
     won_value: "",
   });
+  const [unansweredQuestions, setUnansweredQuestions] = useState(0);
 
   useEffect(() => {
     fetchLeads();
+    fetchUnansweredQuestions();
   }, []);
 
   const fetchLeads = async () => {
@@ -123,6 +125,21 @@ export default function Dashboard() {
       toast.error("Failed to load leads");
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchUnansweredQuestions = async () => {
+    try {
+      const { data, error } = await supabase
+        .from("lead_notes")
+        .select("lead_id")
+        .eq("is_question", true)
+        .eq("is_answered", false);
+
+      if (error) throw error;
+      setUnansweredQuestions(data?.length || 0);
+    } catch (error) {
+      console.error("Error fetching unanswered questions:", error);
     }
   };
 
@@ -239,6 +256,11 @@ export default function Dashboard() {
               <div className="flex items-center gap-2">
                 <Filter className="h-6 w-6 text-primary" />
                 <h1 className="text-2xl font-semibold tracking-tight">Lead Dashboard</h1>
+                {unansweredQuestions > 0 && (
+                  <Badge variant="destructive" className="ml-2">
+                    {unansweredQuestions} unanswered question{unansweredQuestions !== 1 ? 's' : ''}
+                  </Badge>
+                )}
               </div>
               <p className="text-sm text-muted-foreground">
                 Filter, progress, export, and report on leads

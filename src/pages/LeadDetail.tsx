@@ -7,6 +7,17 @@ import { useSession } from "@/providers/SessionProvider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -17,8 +28,9 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2, Trash2, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2, Trash2, Image as ImageIcon, Edit2, MessageSquare, HelpCircle, Send } from "lucide-react";
 
 interface Lead {
   id: number;
@@ -54,6 +66,20 @@ interface LeadPhoto {
   created_at: string;
 }
 
+interface LeadNote {
+  id: string;
+  lead_id: number;
+  user_id: string;
+  content: string;
+  is_question: boolean;
+  is_answered: boolean;
+  answered_at: string | null;
+  answered_by: string | null;
+  created_at: string;
+  user_name?: string;
+  answered_by_name?: string;
+}
+
 const STATUS_OPTIONS = [
   { value: "new", label: "New", color: "bg-blue-500" },
   { value: "required initial contact", label: "Required Initial Contact", color: "bg-yellow-500" },
@@ -70,14 +96,39 @@ export default function LeadDetail() {
   const { session } = useSession();
   const [lead, setLead] = useState<Lead | null>(null);
   const [photos, setPhotos] = useState<LeadPhoto[]>([]);
+  const [notes, setNotes] = useState<LeadNote[]>([]);
   const [loading, setLoading] = useState(true);
   const [deleting, setDeleting] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+  const [showEditDialog, setShowEditDialog] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [newNote, setNewNote] = useState("");
+  const [isQuestion, setIsQuestion] = useState(false);
+  const [submittingNote, setSubmittingNote] = useState(false);
+  const [editForm, setEditForm] = useState({
+    customer_name: "",
+    site_name: "",
+    site_address: "",
+    customer_contact: "",
+    customer_email: "",
+    lead_source: "",
+    project_description: "",
+    project_size: "",
+    budget: "",
+    timeframe: "",
+    industry_id: "",
+    power_required: false,
+    rubbish_removal: false,
+    construction_site: false,
+    night_works: false,
+    weekend_works: false,
+  });
 
   useEffect(() => {
     if (id) {
       fetchLead(id);
       fetchPhotos(id);
+      fetchNotes(id);
     }
   }, [id]);
 
@@ -126,6 +177,32 @@ export default function LeadDetail() {
     }
   };
 
+  const fetchNotes = async (leadId: string) => {
+    try {
+      const { data, error } = await supabase
+        .from("lead_notes")
+        .select(`
+          *,
+          profiles!lead_notes_user_id_fkey(full_name),
+          answered_by_profile:profiles!lead_notes_answered_by_fkey(full_name)
+        `)
+        .eq("lead_id", parseInt(leadId))
+        .order("created_at", { ascending: false });
+
+      if (error) throw error;
+
+      const formattedNotes = (data || []).map((note: any) => ({
+        ...note,
+        user_name: note.profiles?.full_name,
+        answered_by_name: note.answered_by_profile?.full_name,
+      }));
+
+      setNotes(formattedNotes);
+    } catch (error) {
+      console.error("Error fetching notes:", error);
+    }
+  };
+
   const handleDelete = async () => {
     if (!lead) return;
 
@@ -153,6 +230,129 @@ export default function LeadDetail() {
   const canDelete = () => {
     if (!lead || !session?.user?.id) return false;
     return lead.created_by === session.user.id;
+  };
+
+  const canEdit = () => {
+    if (!lead || !session?.user?.id) return false;
+    return lead.created_by === session.user.id;
+  };
+
+  const handleEditClick = () => {
+    if (!lead) return;
+    setEditForm({
+      customer_name: lead.customer_name,
+      site_name: lead.site_name || "",
+      site_address: lead.site_address || "",
+      customer_contact: lead.customer_contact || "",
+      customer_email: lead.customer_email || "",
+      lead_source: lead.lead_source || "",
+      project_description: lead.project_description || "",
+      project_size: lead.project_size || "",
+      budget: lead.budget ? lead.budget.toString() : "",
+      timeframe: lead.timeframe || "",
+      industry_id: lead.industry_id ? lead.industry_id.toString() : "",
+      power_required: lead.power_required,
+      rubbish_removal: lead.rubbish_removal,
+      construction_site: lead.construction_site,
+      night_works: lead.night_works,
+      weekend_works: lead.weekend_works,
+    });
+    setShowEditDialog(true);
+  };
+
+  const handleEditSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!lead) return;
+
+    setEditing(true);
+
+    try {
+      const { error } = await supabase
+        .from("leads")
+        .update({
+          customer_name: editForm.customer_name.trim(),
+          site_name: editForm.site_name.trim() || null,
+          site_address: editForm.site_address.trim() || null,
+          customer_contact: editForm.customer_contact.trim() || null,
+          customer_email: editForm.customer_email.trim() || null,
+          lead_source: editForm.lead_source.trim() || null,
+          project_description: editForm.project_description.trim() || null,
+          project_size: editForm.project_size.trim() || null,
+          budget: editForm.budget ? parseFloat(editForm.budget) : null,
+          timeframe: editForm.timeframe.trim() || null,
+          industry_id: editForm.industry_id ? parseInt(editForm.industry_id) : null,
+          power_required: editForm.power_required,
+          rubbish_removal: editForm.rubbish_removal,
+          construction_site: editForm.construction_site,
+          night_works: editForm.night_works,
+          weekend_works: editForm.weekend_works,
+        })
+        .eq("id", lead.id);
+
+      if (error) throw error;
+
+      toast.success("Lead updated successfully");
+      setShowEditDialog(false);
+      fetchLead(id);
+    } catch (error) {
+      console.error("Error updating lead:", error);
+      toast.error("Failed to update lead");
+    } finally {
+      setEditing(false);
+    }
+  };
+
+  const handleAddNote = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newNote.trim() || !lead || !session?.user?.id) return;
+
+    setSubmittingNote(true);
+
+    try {
+      const { error } = await supabase
+        .from("lead_notes")
+        .insert({
+          lead_id: lead.id,
+          user_id: session.user.id,
+          content: newNote.trim(),
+          is_question: isQuestion,
+        });
+
+      if (error) throw error;
+
+      toast.success(isQuestion ? "Question added successfully" : "Note added successfully");
+      setNewNote("");
+      setIsQuestion(false);
+      fetchNotes(id);
+    } catch (error) {
+      console.error("Error adding note:", error);
+      toast.error("Failed to add note");
+    } finally {
+      setSubmittingNote(false);
+    }
+  };
+
+  const handleAnswerQuestion = async (noteId: string) => {
+    if (!session?.user?.id) return;
+
+    try {
+      const { error } = await supabase
+        .from("lead_notes")
+        .update({
+          is_answered: true,
+          answered_at: new Date().toISOString(),
+          answered_by: session.user.id,
+        })
+        .eq("id", noteId);
+
+      if (error) throw error;
+
+      toast.success("Question marked as answered");
+      fetchNotes(id);
+    } catch (error) {
+      console.error("Error answering question:", error);
+      toast.error("Failed to mark question as answered");
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -210,16 +410,28 @@ export default function LeadDetail() {
                 {getStatusBadge(lead.status)}
               </div>
             </div>
-            {canDelete() && (
-              <Button
-                variant="destructive"
-                onClick={() => setShowDeleteDialog(true)}
-                disabled={deleting}
-              >
-                <Trash2 className="mr-2 h-4 w-4" />
-                Delete Lead
-              </Button>
-            )}
+            <div className="flex gap-2">
+              {canEdit() && (
+                <Button
+                  variant="outline"
+                  onClick={handleEditClick}
+                  disabled={editing}
+                >
+                  <Edit2 className="mr-2 h-4 w-4" />
+                  Edit Lead
+                </Button>
+              )}
+              {canDelete() && (
+                <Button
+                  variant="destructive"
+                  onClick={() => setShowDeleteDialog(true)}
+                  disabled={deleting}
+                >
+                  <Trash2 className="mr-2 h-4 w-4" />
+                  Delete Lead
+                </Button>
+              )}
+            </div>
           </div>
 
           {/* Photos */}
@@ -250,6 +462,110 @@ export default function LeadDetail() {
               </CardContent>
             </Card>
           )}
+
+          {/* Notes & Questions */}
+          <Card className="border-border/60 bg-background/60">
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <MessageSquare className="h-5 w-5" />
+                Notes & Questions ({notes.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              {/* Add Note Form */}
+              <form onSubmit={handleAddNote} className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <Checkbox
+                    id="is_question"
+                    checked={isQuestion}
+                    onCheckedChange={(checked) => setIsQuestion(checked as boolean)}
+                  />
+                  <Label htmlFor="is_question" className="cursor-pointer flex items-center gap-2">
+                    <HelpCircle className="h-4 w-4" />
+                    Mark as question (needs answer)
+                  </Label>
+                </div>
+                <div className="flex gap-2">
+                  <Textarea
+                    placeholder={isQuestion ? "Ask a question about this lead..." : "Add a note about this lead..."}
+                    value={newNote}
+                    onChange={(e) => setNewNote(e.target.value)}
+                    rows={2}
+                    disabled={submittingNote}
+                  />
+                  <Button
+                    type="submit"
+                    disabled={!newNote.trim() || submittingNote}
+                    className="self-end"
+                  >
+                    {submittingNote ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Send className="h-4 w-4" />
+                    )}
+                  </Button>
+                </div>
+              </form>
+
+              {/* Notes List */}
+              {notes.length === 0 ? (
+                <div className="text-center py-4 text-sm text-muted-foreground">
+                  No notes or questions yet
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {notes.map((note) => (
+                    <div
+                      key={note.id}
+                      className={`p-3 rounded-lg border ${
+                        note.is_question && !note.is_answered
+                          ? "bg-yellow-50 border-yellow-200 dark:bg-yellow-950 dark:border-yellow-800"
+                          : "bg-muted/50 border-border"
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-2 mb-2">
+                        <div className="flex items-center gap-2">
+                          {note.is_question && (
+                            <HelpCircle className="h-4 w-4 text-yellow-600 dark:text-yellow-400" />
+                          )}
+                          <span className="text-sm font-medium">{note.user_name || "Unknown"}</span>
+                          {note.is_question && !note.is_answered && (
+                            <Badge variant="outline" className="text-xs">
+                              Needs Answer
+                            </Badge>
+                          )}
+                          {note.is_question && note.is_answered && (
+                            <Badge variant="outline" className="text-xs bg-green-50 text-green-700 dark:bg-green-950 dark:text-green-400">
+                              Answered
+                            </Badge>
+                          )}
+                        </div>
+                        <span className="text-xs text-muted-foreground">
+                          {new Date(note.created_at).toLocaleString()}
+                        </span>
+                      </div>
+                      <p className="text-sm">{note.content}</p>
+                      {note.is_answered && note.answered_by_name && (
+                        <div className="mt-2 text-xs text-muted-foreground">
+                          Answered by {note.answered_by_name} on {new Date(note.answered_at!).toLocaleString()}
+                        </div>
+                      )}
+                      {note.is_question && !note.is_answered && session?.user?.id && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          className="mt-2 h-7 text-xs"
+                          onClick={() => handleAnswerQuestion(note.id)}
+                        >
+                          Mark as Answered
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
 
           {/* Customer Information */}
           <Card className="border-border/60 bg-background/60">
@@ -430,6 +746,201 @@ export default function LeadDetail() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Edit Dialog */}
+        <Dialog open={showEditDialog} onOpenChange={setShowEditDialog}>
+          <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+            <DialogHeader>
+              <DialogTitle>Edit Lead</DialogTitle>
+            </DialogHeader>
+            <form onSubmit={handleEditSubmit}>
+              <div className="space-y-4 py-4">
+                {/* Customer Name */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_customer_name">Customer Name <span className="text-destructive">*</span></Label>
+                  <Input
+                    id="edit_customer_name"
+                    value={editForm.customer_name}
+                    onChange={(e) => setEditForm({ ...editForm, customer_name: e.target.value })}
+                    required
+                  />
+                </div>
+
+                {/* Site Name */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_site_name">Site Name</Label>
+                  <Input
+                    id="edit_site_name"
+                    value={editForm.site_name}
+                    onChange={(e) => setEditForm({ ...editForm, site_name: e.target.value })}
+                  />
+                </div>
+
+                {/* Site Address */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_site_address">Site Address</Label>
+                  <Input
+                    id="edit_site_address"
+                    value={editForm.site_address}
+                    onChange={(e) => setEditForm({ ...editForm, site_address: e.target.value })}
+                  />
+                </div>
+
+                {/* Customer Contact */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_customer_contact">Contact Number</Label>
+                  <Input
+                    id="edit_customer_contact"
+                    value={editForm.customer_contact}
+                    onChange={(e) => setEditForm({ ...editForm, customer_contact: e.target.value })}
+                  />
+                </div>
+
+                {/* Customer Email */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_customer_email">Email Address</Label>
+                  <Input
+                    id="edit_customer_email"
+                    type="email"
+                    value={editForm.customer_email}
+                    onChange={(e) => setEditForm({ ...editForm, customer_email: e.target.value })}
+                  />
+                </div>
+
+                {/* Lead Source */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_lead_source">Lead Source</Label>
+                  <Input
+                    id="edit_lead_source"
+                    value={editForm.lead_source}
+                    onChange={(e) => setEditForm({ ...editForm, lead_source: e.target.value })}
+                  />
+                </div>
+
+                {/* Project Description */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_project_description">Project Description</Label>
+                  <Textarea
+                    id="edit_project_description"
+                    value={editForm.project_description}
+                    onChange={(e) => setEditForm({ ...editForm, project_description: e.target.value })}
+                    rows={3}
+                  />
+                </div>
+
+                {/* Project Size */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_project_size">Project Size</Label>
+                  <Input
+                    id="edit_project_size"
+                    value={editForm.project_size}
+                    onChange={(e) => setEditForm({ ...editForm, project_size: e.target.value })}
+                  />
+                </div>
+
+                {/* Budget */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_budget">Budget</Label>
+                  <Input
+                    id="edit_budget"
+                    type="number"
+                    step="0.01"
+                    value={editForm.budget}
+                    onChange={(e) => setEditForm({ ...editForm, budget: e.target.value })}
+                  />
+                </div>
+
+                {/* Timeframe */}
+                <div className="space-y-2">
+                  <Label htmlFor="edit_timeframe">Timeframe</Label>
+                  <Input
+                    id="edit_timeframe"
+                    value={editForm.timeframe}
+                    onChange={(e) => setEditForm({ ...editForm, timeframe: e.target.value })}
+                  />
+                </div>
+
+                {/* Checkboxes */}
+                <div className="space-y-3">
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="edit_power_required"
+                      checked={editForm.power_required}
+                      onCheckedChange={(checked) => setEditForm({ ...editForm, power_required: checked as boolean })}
+                    />
+                    <Label htmlFor="edit_power_required" className="cursor-pointer">
+                      Power Required
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="edit_rubbish_removal"
+                      checked={editForm.rubbish_removal}
+                      onCheckedChange={(checked) => setEditForm({ ...editForm, rubbish_removal: checked as boolean })}
+                    />
+                    <Label htmlFor="edit_rubbish_removal" className="cursor-pointer">
+                      Rubbish Removal Required
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="edit_construction_site"
+                      checked={editForm.construction_site}
+                      onCheckedChange={(checked) => setEditForm({ ...editForm, construction_site: checked as boolean })}
+                    />
+                    <Label htmlFor="edit_construction_site" className="cursor-pointer">
+                      Construction Site?
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="edit_night_works"
+                      checked={editForm.night_works}
+                      onCheckedChange={(checked) => setEditForm({ ...editForm, night_works: checked as boolean })}
+                    />
+                    <Label htmlFor="edit_night_works" className="cursor-pointer">
+                      Night Works?
+                    </Label>
+                  </div>
+
+                  <div className="flex items-center space-x-2">
+                    <Checkbox
+                      id="edit_weekend_works"
+                      checked={editForm.weekend_works}
+                      onCheckedChange={(checked) => setEditForm({ ...editForm, weekend_works: checked as boolean })}
+                    />
+                    <Label htmlFor="edit_weekend_works" className="cursor-pointer">
+                      Weekend Works?
+                    </Label>
+                  </div>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setShowEditDialog(false)}
+                  disabled={editing}
+                >
+                  Cancel
+                </Button>
+                <Button type="submit" disabled={editing}>
+                  {editing ? (
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    "Save Changes"
+                  )}
+                </Button>
+              </DialogFooter>
+            </form>
+          </DialogContent>
+        </Dialog>
 
         {/* Delete Confirmation Dialog */}
         <AlertDialog open={showDeleteDialog} onOpenChange={setShowDeleteDialog}>
