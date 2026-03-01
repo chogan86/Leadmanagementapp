@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { AppShell } from "@/components/layout/AppShell";
 import { RequireAuth, RequireRole } from "@/components/auth/RequireAuth";
+import { useSession } from "@/providers/SessionProvider";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,6 +22,7 @@ interface Profile {
 }
 
 export default function Users() {
+  const { session } = useSession();
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -102,7 +104,6 @@ export default function Users() {
             return;
          }
 
-         const { data: { session } } = await supabase.auth.getSession();
          if (!session) {
             toast.error("Session expired. Please log in again.");
             setSubmitting(false);
@@ -169,10 +170,8 @@ export default function Users() {
     setSubmitting(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast.error("Session expired. Please log in again.");
-        setSubmitting(false);
+        toast.error("You must be logged in to reset passwords");
         return;
       }
 
@@ -210,7 +209,6 @@ export default function Users() {
     if (!deletingProfile) return;
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
          toast.error("Session expired. Please log in again.");
          return;
