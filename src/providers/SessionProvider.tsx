@@ -86,13 +86,40 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       }
 
       try {
-        const p = await fetchProfile(nextSession.user.id);
+        let p = await fetchProfile(nextSession.user.id);
+        
+        // If profile is null, try to create one if it doesn't exist
+        if (!p && active) {
+          console.log("[SessionProvider] User has no profile, attempting to create one");
+          const { error: insertError } = await supabase
+            .from("profiles")
+            .insert([
+              { 
+                id: nextSession.user.id, 
+                role: 'bdm', // Default role
+                full_name: nextSession.user.user_metadata?.full_name || nextSession.user.email?.split('@')[0] || 'User'
+              }
+            ]);
+            
+          if (insertError) {
+            console.error("[SessionProvider] Failed to create profile:", insertError);
+            // Only sign out if we really can't create a profile
+            console.log("[SessionProvider] Error creating profile, signing out");
+            await supabase.auth.signOut();
+            setSession(null);
+            setProfile(null);
+            return;
+          }
+          
+          // Try fetching again
+          p = await fetchProfile(nextSession.user.id);
+        }
+
         if (!active) return;
         
-        // If profile is null, the user doesn't exist in the database
-        // Sign them out to prevent hanging
+        // If still no profile, then we have a problem
         if (!p) {
-          console.log("[SessionProvider] User has no profile, signing out");
+          console.log("[SessionProvider] User still has no profile after creation attempt, signing out");
           await supabase.auth.signOut();
           setSession(null);
           setProfile(null);
