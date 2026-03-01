@@ -31,7 +31,7 @@ import {
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
 import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2, Trash2, Image as ImageIcon, Edit2, MessageSquare, HelpCircle, Send, Download } from "lucide-react";
-import { jsPDF } from "jspdf";
+import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
 interface Lead {
@@ -222,7 +222,7 @@ export default function LeadDetail() {
     }
   };
 
-  const generatePDF = () => {
+  const generatePDF = async () => {
     if (!lead) return;
     setGeneratingPdf(true);
 
@@ -347,6 +347,47 @@ export default function LeadDetail() {
             3: { cellWidth: 80 } // Wrap content column
           }
         });
+      }
+
+      // Photos
+      if (photos.length > 0) {
+        doc.addPage();
+        yPos = 20;
+        doc.setFontSize(14);
+        doc.text("Photos", 14, yPos);
+        yPos += 10;
+
+        for (const photo of photos) {
+          try {
+            const response = await fetch(photo.photo_url);
+            const blob = await response.blob();
+            const base64 = await new Promise<string>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onloadend = () => resolve(reader.result as string);
+              reader.onerror = reject;
+              reader.readAsDataURL(blob);
+            });
+
+            const imgProps = doc.getImageProperties(base64);
+            const pdfWidth = doc.internal.pageSize.getWidth();
+            const margin = 14;
+            const availableWidth = pdfWidth - (margin * 2);
+            
+            // Calculate height maintaining aspect ratio
+            const imgHeight = (imgProps.height * availableWidth) / imgProps.width;
+
+            // Check if we need a new page
+            if (yPos + imgHeight > 280) {
+              doc.addPage();
+              yPos = 20;
+            }
+
+            doc.addImage(base64, 'JPEG', margin, yPos, availableWidth, imgHeight);
+            yPos += imgHeight + 10;
+          } catch (err) {
+            console.error("Error adding photo to PDF:", err);
+          }
+        }
       }
 
       // Save
