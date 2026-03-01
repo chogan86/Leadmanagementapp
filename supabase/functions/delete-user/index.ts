@@ -82,6 +82,37 @@ serve(async (req) => {
     const { error: deleteError } = await supabase.auth.admin.deleteUser(userId)
 
     if (deleteError) {
+      // If user not found, it might be an orphaned profile. 
+      // We should try to delete the profile directly to clean up.
+      if (deleteError.status === 404 || deleteError.message.includes('User not found')) {
+        console.warn('[delete-user] User not found in auth, attempting to clean up orphaned profile:', userId)
+        
+        // Delete from profiles table directly
+        const { error: profileDeleteError } = await supabase
+          .from('profiles')
+          .delete()
+          .eq('id', userId)
+
+        if (profileDeleteError) {
+           console.error('[delete-user] Error cleaning up profile:', profileDeleteError)
+           return new Response(JSON.stringify({ error: 'Failed to delete orphaned profile: ' + profileDeleteError.message }), {
+             status: 500,
+             headers: jsonHeaders
+           })
+        }
+        
+        console.log('[delete-user] Orphaned profile cleaned up successfully:', userId)
+        return new Response(
+          JSON.stringify({
+            success: true,
+            message: "Orphaned profile cleaned up"
+          }),
+          {
+            headers: jsonHeaders
+          }
+        )
+      }
+
       console.error('[delete-user] Error deleting user:', deleteError)
       return new Response(JSON.stringify({ error: deleteError.message }), {
         status: 400,
