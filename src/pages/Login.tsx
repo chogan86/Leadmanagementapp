@@ -35,6 +35,8 @@ export default function Login() {
             <Auth
               supabaseClient={supabase}
               providers={[]}
+              view="sign_in"
+              showLinks={false}
               appearance={{
                 theme: ThemeSupa,
                 style: {
