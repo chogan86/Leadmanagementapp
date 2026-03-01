@@ -1,0 +1,74 @@
+import { Auth } from "@supabase/auth-ui-react";
+import { ThemeSupa } from "@supabase/auth-ui-shared";
+import { Navigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
+import { useSession } from "@/providers/SessionProvider";
+import qepoxyLogo from "@/assets/qepoxy-logos.png";
+import { Card } from "@/components/ui/card";
+
+export default function Signup() {
+  const { session, loading } = useSession();
+
+  if (!loading && session) return <Navigate to="/" replace />;
+
+  return (
+    <div className="relative min-h-screen overflow-hidden bg-background">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-[radial-gradient(ellipse_at_top,rgba(12,74,110,0.18),transparent_65%)]" />
+      <div className="mx-auto flex min-h-screen w-full max-w-lg flex-col justify-center px-4 py-10">
+        <div className="mb-6 flex items-center justify-center">
+          <img
+            src={qepoxyLogo}
+            alt="Qepoxy"
+            className="h-12 w-auto opacity-95 sm:h-14"
+          />
+        </div>
+
+        <Card className="rounded-3xl border-border/60 bg-card/85 p-6 shadow-sm backdrop-blur sm:p-8">
+          <div className="text-left">
+            <div className="text-2xl font-semibold tracking-tight">Create Account</div>
+            <div className="mt-1 text-sm text-muted-foreground">
+              Create your admin account to get started.
+            </div>
+          </div>
+
+          <div className="mt-6">
+            <Auth
+              supabaseClient={supabase}
+              providers={[]}
+              view="sign_up"
+              showLinks={false}
+              appearance={{
+                theme: ThemeSupa,
+                style: {
+                  container: { width: "100%" },
+                  button: { borderRadius: 14 },
+                  input: { borderRadius: 14 },
+                  anchor: { color: "hsl(var(--brand-ink))" },
+                },
+                variables: {
+                  default: {
+                    colors: {
+                      brand: "hsl(var(--brand))",
+                      brandAccent: "hsl(var(--brand-strong))",
+                      inputBackground: "hsl(var(--muted))",
+                      inputText: "hsl(var(--foreground))",
+                    },
+                    radii: {
+                      borderRadiusButton: "14px",
+                      inputBorderRadius: "14px",
+                    },
+                  },
+                },
+              }}
+              theme="light"
+            />
+          </div>
+        </Card>
+
+        <div className="mt-6 text-center text-xs text-muted-foreground">
+          After signing up, your account will be created with admin privileges.
+        </div>
+      </div>
+    </div>
+  );
+}
