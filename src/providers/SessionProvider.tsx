@@ -23,13 +23,18 @@ type SessionContextValue = {
 const SessionContext = createContext<SessionContextValue | null>(null);
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
+  console.log("[SessionProvider] Fetching profile for user:", userId);
   const { data, error } = await supabase
     .from("profiles")
     .select("id, role, full_name, created_at")
     .eq("id", userId)
     .maybeSingle();
 
-  if (error) throw error;
+  if (error) {
+    console.error("[SessionProvider] Error fetching profile:", error);
+    throw error;
+  }
+  console.log("[SessionProvider] Profile fetched:", data);
   return data as Profile | null;
 }
 
@@ -53,6 +58,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     let active = true;
 
     const syncFromSession = async (nextSession: Session | null) => {
+      console.log("[SessionProvider] Syncing session:", !!nextSession);
       setSession(nextSession);
 
       if (!nextSession?.user) {
@@ -64,7 +70,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         const p = await fetchProfile(nextSession.user.id);
         if (!active) return;
         setProfile(p);
-      } catch {
+      } catch (err) {
+        console.error("[SessionProvider] Error syncing profile:", err);
         if (!active) return;
         setProfile(null);
       }
@@ -72,6 +79,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
     // Subscribe first so INITIAL_SESSION can still resolve loading even if getSession has issues.
     const { data: sub } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+      console.log("[SessionProvider] Auth state changed:", event, !!nextSession);
       if (!active) return;
 
       await syncFromSession(nextSession);
@@ -86,8 +94,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         const { data, error } = await supabase.auth.getSession();
         if (!active) return;
         if (error) throw error;
+        console.log("[SessionProvider] Initial session:", !!data.session);
         await syncFromSession(data.session ?? null);
-      } catch {
+      } catch (err) {
+        console.error("[SessionProvider] Error getting initial session:", err);
         if (!active) return;
         setSession(null);
         setProfile(null);

@@ -1,10 +1,11 @@
 import { Auth } from "@supabase/auth-ui-react";
 import { ThemeSupa } from "@supabase/auth-ui-shared";
-import { Navigate } from "react-router-dom";
+import { Navigate, Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useSession } from "@/providers/SessionProvider";
 import qepoxyLogo from "@/assets/qepoxy-logos.png";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 
 export default function Login() {
   const { session, loading } = useSession();
@@ -62,6 +63,17 @@ export default function Login() {
               }}
               theme="light"
             />
+          </div>
+
+          <div className="mt-4 pt-4 border-t border-border/60">
+            <div className="text-center text-sm text-muted-foreground">
+              Don't have an account?{" "}
+              <Link to="/signup">
+                <Button variant="link" className="h-auto p-0 text-sm">
+                  Sign up
+                </Button>
+              </Link>
+            </div>
           </div>
         </Card>
 
