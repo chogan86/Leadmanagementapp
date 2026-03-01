@@ -26,6 +26,15 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 async function fetchProfile(userId: string): Promise<Profile | null> {
   console.log("[SessionProvider] Fetching profile for user:", userId);
   
+  // DEBUG: Try fetching ALL profiles to see what we can see
+  const { data: allProfiles, error: allError } = await supabase
+    .from("profiles")
+    .select("id, role, full_name")
+    .limit(5);
+  
+  console.log("[SessionProvider] DEBUG: Visible profiles:", allProfiles?.length, allProfiles);
+  if (allError) console.error("[SessionProvider] DEBUG: Error fetching all profiles:", allError);
+  
   // Add timeout to prevent hanging
   const timeoutPromise = new Promise<never>((_, reject) => {
     setTimeout(() => reject(new Error("Profile fetch timeout")), 5000);
