@@ -29,8 +29,9 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { toast } from "sonner";
-import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2, Trash2, Image as ImageIcon, Edit2, MessageSquare, HelpCircle, Send, Download } from "lucide-react";
+import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2, Trash2, Image as ImageIcon, Edit2, MessageSquare, HelpCircle, Send, Download, Archive, Info } from "lucide-react";
 import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 
@@ -646,6 +647,17 @@ export default function LeadDetail() {
               </div>
             </div>
           </div>
+
+          {(lead.status === "won" || lead.status === "lost") && (
+            <Alert variant="default" className="bg-muted border-border">
+              <Archive className="h-4 w-4" />
+              <AlertTitle>Archived Lead</AlertTitle>
+              <AlertDescription>
+                This lead has been marked as <strong>{lead.status}</strong> and is archived. 
+                You can restore it to an active status by editing the lead or using the restore function in the Archived Leads section.
+              </AlertDescription>
+            </Alert>
+          )}
 
           {/* Photos */}
           {photos.length > 0 && (

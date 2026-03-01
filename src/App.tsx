@@ -17,6 +17,7 @@ import Industries from "./pages/Industries";
 import Profile from "./pages/Profile";
 import Users from "./pages/Users";
 import LeadDetail from "./pages/LeadDetail";
+import ArchivedLeads from "./pages/ArchivedLeads";
 import Debug from "./pages/Debug";
 import NotFound from "./pages/NotFound";
 
@@ -49,6 +50,7 @@ const App = () => (
             <Route path="/profile" element={<Profile />} />
             <Route path="/users" element={<Users />} />
             <Route path="/leads/:id" element={<LeadDetail />} />
+            <Route path="/archived-leads" element={<ArchivedLeads />} />
             <Route path="/debug" element={<Debug />} />
 
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

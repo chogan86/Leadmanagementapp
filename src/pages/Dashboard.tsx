@@ -19,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Search, Filter, Download, Edit2, Eye, Loader2, DollarSign, Phone, Mail, Plus, Image as ImageIcon, Users as UsersIcon, Ruler, BriefcaseBusiness } from "lucide-react";
+import { Search, Filter, Download, Edit2, Eye, Loader2, DollarSign, Phone, Mail, Plus, Image as ImageIcon, Users as UsersIcon, Ruler, BriefcaseBusiness, Archive } from "lucide-react";
 
 interface Lead {
   id: number;
@@ -68,6 +68,13 @@ export default function Dashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [selectedLead, setSelectedLead] = useState<Lead | null>(null);
+  const [stats, setStats] = useState({
+    total: 0,
+    won: 0,
+    lost: 0,
+    new: 0,
+    active: 0
+  });
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editForm, setEditForm] = useState({
     status: "",
@@ -95,7 +102,23 @@ export default function Dashboard() {
 
       if (error) throw error;
 
-      const formattedLeads = (data || []).map((lead: any) => ({
+      // Calculate stats from all leads
+      const allLeads = data || [];
+      const newStats = {
+        total: allLeads.length,
+        won: allLeads.filter((l: any) => l.status === "won").length,
+        lost: allLeads.filter((l: any) => l.status === "lost").length,
+        new: allLeads.filter((l: any) => l.status === "new").length,
+        active: allLeads.filter((l: any) => l.status !== "won" && l.status !== "lost").length
+      };
+      setStats(newStats);
+
+      // Filter out won and lost leads for the main dashboard
+      const activeLeads = allLeads.filter(
+        (lead: any) => lead.status !== "won" && lead.status !== "lost"
+      );
+
+      const formattedLeads = activeLeads.map((lead: any) => ({
         ...lead,
         industry_name: lead.industries?.name,
         created_by_name: lead.profiles?.full_name,
@@ -298,6 +321,10 @@ export default function Dashboard() {
                   Manage Users
                 </Button>
               )}
+              <Button onClick={() => navigate("/archived-leads")} variant="outline" className="w-full sm:w-auto">
+                <Archive className="mr-2 h-4 w-4" />
+                Archived Leads
+              </Button>
               <Button onClick={() => navigate("/capture")} className="w-full sm:w-auto">
                 <Plus className="mr-2 h-4 w-4" />
                 Capture Lead
@@ -354,22 +381,28 @@ export default function Dashboard() {
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <Card className="border-border/60 bg-background/60">
               <CardContent className="pt-6">
-                <div className="text-2xl font-bold">{leads.length}</div>
-                <div className="text-sm text-muted-foreground">Total Leads</div>
+                <div className="text-2xl font-bold">{stats.active}</div>
+                <div className="text-sm text-muted-foreground">Active Leads</div>
               </CardContent>
             </Card>
-            <Card className="border-border/60 bg-background/60">
+            <Card 
+              className="border-border/60 bg-background/60 cursor-pointer hover:bg-background/80 transition-colors"
+              onClick={() => navigate("/archived-leads")}
+            >
               <CardContent className="pt-6">
                 <div className="text-2xl font-bold text-green-600">
-                  {leads.filter((l) => l.status === "won").length}
+                  {stats.won}
                 </div>
                 <div className="text-sm text-muted-foreground">Won</div>
               </CardContent>
             </Card>
-            <Card className="border-border/60 bg-background/60">
+            <Card 
+              className="border-border/60 bg-background/60 cursor-pointer hover:bg-background/80 transition-colors"
+              onClick={() => navigate("/archived-leads")}
+            >
               <CardContent className="pt-6">
                 <div className="text-2xl font-bold text-red-600">
-                  {leads.filter((l) => l.status === "lost").length}
+                  {stats.lost}
                 </div>
                 <div className="text-sm text-muted-foreground">Lost</div>
               </CardContent>
@@ -377,7 +410,7 @@ export default function Dashboard() {
             <Card className="border-border/60 bg-background/60">
               <CardContent className="pt-6">
                 <div className="text-2xl font-bold text-blue-600">
-                  {leads.filter((l) => l.status === "new").length}
+                  {stats.new}
                 </div>
                 <div className="text-sm text-muted-foreground">New</div>
               </CardContent>
