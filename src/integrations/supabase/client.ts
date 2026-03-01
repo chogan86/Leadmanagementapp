@@ -9,11 +9,11 @@ const SUPABASE_PUBLISHABLE_KEY =
 // import { supabase } from "@/integrations/supabase/client";
 
 function createCookieStorage() {
-  // Cookie storage persists across different localhost ports (unlike localStorage).
-  // Falls back to in-memory storage in non-browser environments.
+  // Cookie storage persists across different localhost ports.
+  // IMPORTANT: Cookies have a ~4KB limit, so we chunk values across multiple cookies.
   const memory = new Map<string, string>();
-
   const isBrowser = typeof document !== "undefined";
+  const CHUNK_SIZE = 3800;
 
   const getCookie = (name: string) => {
     if (!isBrowser) return memory.get(name) ?? null;
@@ -47,10 +47,67 @@ function createCookieStorage() {
     document.cookie = `${encodeURIComponent(name)}=; Path=/; Max-Age=0; SameSite=Lax`;
   };
 
+  const clearChunks = (key: string) => {
+    const countRaw = getCookie(`${key}.__chunks`);
+    const count = countRaw ? Number.parseInt(countRaw, 10) : NaN;
+
+    deleteCookie(key);
+    deleteCookie(`${key}.__chunks`);
+
+    if (Number.isFinite(count)) {
+      for (let i = 0; i < count; i++) {
+        deleteCookie(`${key}.${i}`);
+      }
+      return;
+    }
+
+    // Fallback: best-effort delete a reasonable number of chunks.
+    for (let i = 0; i < 20; i++) {
+      deleteCookie(`${key}.${i}`);
+    }
+  };
+
   return {
-    getItem: (key: string) => getCookie(key),
-    setItem: (key: string, value: string) => setCookie(key, value),
-    removeItem: (key: string) => deleteCookie(key),
+    getItem: (key: string) => {
+      const countRaw = getCookie(`${key}.__chunks`);
+      const count = countRaw ? Number.parseInt(countRaw, 10) : NaN;
+
+      if (Number.isFinite(count) && count > 0) {
+        let out = "";
+        for (let i = 0; i < count; i++) {
+          const part = getCookie(`${key}.${i}`);
+          if (part == null) return null;
+          out += part;
+        }
+        return out;
+      }
+
+      // Back-compat: single-cookie value.
+      return getCookie(key);
+    },
+    setItem: (key: string, value: string) => {
+      clearChunks(key);
+
+      if (!isBrowser) {
+        memory.set(key, value);
+        return;
+      }
+
+      if (value.length <= CHUNK_SIZE) {
+        setCookie(key, value);
+        return;
+      }
+
+      const chunks = Math.ceil(value.length / CHUNK_SIZE);
+      setCookie(`${key}.__chunks`, String(chunks));
+      for (let i = 0; i < chunks; i++) {
+        const part = value.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
+        setCookie(`${key}.${i}`, part);
+      }
+    },
+    removeItem: (key: string) => {
+      clearChunks(key);
+    },
   };
 }
 
