@@ -133,6 +133,23 @@ export default function AuthDebug() {
     }
   };
 
+  const handleCreateChrisUser = async () => {
+    try {
+      console.log("Invoking create-admin-user edge function for Chris...");
+      const { data, error } = await supabase.functions.invoke('create-admin-user', {
+        body: {},
+      });
+
+      if (error) throw error;
+
+      console.log("Edge function response:", data);
+      toast.success("Chris admin user created successfully! Please try logging in.");
+    } catch (error: any) {
+      console.error("Error creating Chris user:", error);
+      toast.error(error.message || "Failed to create Chris user");
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background p-8">
       <div className="max-w-4xl mx-auto space-y-6">
@@ -182,7 +199,7 @@ export default function AuthDebug() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex gap-4 flex-wrap">
-              <Button onClick={handleSignUp}>Sign Up</Button>
+              <Button onClick={handleSignUp}>Sign Up (Client)</Button>
               <Button onClick={handleSignIn}>Sign In</Button>
               <Button onClick={handleSignOut} variant="outline">Sign Out</Button>
               <Button onClick={handleCreateProfile} variant="secondary">Create Profile</Button>
