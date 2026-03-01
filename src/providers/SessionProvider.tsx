@@ -52,46 +52,50 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let active = true;
 
-    (async () => {
-      const { data } = await supabase.auth.getSession();
-      if (!active) return;
-      setSession(data.session ?? null);
-
-      if (data.session?.user) {
-        try {
-          const p = await fetchProfile(data.session.user.id);
-          if (!active) return;
-          setProfile(p);
-        } catch {
-          if (!active) return;
-          setProfile(null);
-        }
-      } else {
-        setProfile(null);
-      }
-
-      setLoading(false);
-    })();
-
-    const { data: sub } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+    const syncFromSession = async (nextSession: Session | null) => {
       setSession(nextSession);
 
-      if (event === "SIGNED_OUT") {
+      if (!nextSession?.user) {
         setProfile(null);
         return;
       }
 
-      if (nextSession?.user) {
-        try {
-          const p = await fetchProfile(nextSession.user.id);
-          setProfile(p);
-        } catch {
-          setProfile(null);
-        }
-      } else {
+      try {
+        const p = await fetchProfile(nextSession.user.id);
+        if (!active) return;
+        setProfile(p);
+      } catch {
+        if (!active) return;
         setProfile(null);
       }
+    };
+
+    // Subscribe first so INITIAL_SESSION can still resolve loading even if getSession has issues.
+    const { data: sub } = supabase.auth.onAuthStateChange(async (event, nextSession) => {
+      if (!active) return;
+
+      await syncFromSession(nextSession);
+
+      if (event === "SIGNED_OUT" || event === "INITIAL_SESSION") {
+        setLoading(false);
+      }
     });
+
+    (async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (!active) return;
+        if (error) throw error;
+        await syncFromSession(data.session ?? null);
+      } catch {
+        if (!active) return;
+        setSession(null);
+        setProfile(null);
+      } finally {
+        if (!active) return;
+        setLoading(false);
+      }
+    })();
 
     return () => {
       active = false;
