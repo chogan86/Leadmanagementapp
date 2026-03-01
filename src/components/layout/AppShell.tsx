@@ -1,10 +1,11 @@
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { LogOut, ClipboardPlus, LayoutDashboard, CalendarRange, Factory, User, Users } from "lucide-react";
+import { LogOut, ClipboardPlus, LayoutDashboard, CalendarRange, Factory, User, Users, AlertCircle } from "lucide-react";
 import qepoxyLogo from "@/assets/qepoxy-logos.png";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { useSession } from "@/providers/SessionProvider";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 function TopBar() {
   const { profile, signOut } = useSession();
@@ -152,6 +153,8 @@ function BottomNav() {
 }
 
 export function AppShell({ children }: { children: React.ReactNode }) {
+  const { error } = useSession();
+
   return (
     <div className="min-h-screen bg-background">
       <TopBar />
@@ -159,6 +162,15 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <div className="mx-auto flex w-full max-w-6xl px-4 py-6 pb-24 sm:pb-8 gap-6">
         <Sidebar />
         <main className="flex-1 min-w-0">
+          {error && (
+            <Alert variant="destructive" className="mb-4">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error Loading Profile</AlertTitle>
+              <AlertDescription>
+                {error.message || "An unknown error occurred while loading your profile."}
+              </AlertDescription>
+            </Alert>
+          )}
           <Card className="rounded-3xl border-border/60 bg-card/80 p-4 shadow-sm backdrop-blur sm:p-6">
             {children}
           </Card>

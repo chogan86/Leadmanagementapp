@@ -16,6 +16,7 @@ type SessionContextValue = {
   user: User | null;
   profile: Profile | null;
   loading: boolean;
+  error: Error | null;
   refreshProfile: () => Promise<void>;
   signOut: () => Promise<void>;
 };
@@ -56,6 +57,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<Error | null>(null);
 
   const user = session?.user ?? null;
 
@@ -65,10 +67,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       return;
     }
     try {
+      setError(null);
       const p = await fetchProfile(user.id);
       setProfile(p);
-    } catch (error) {
+    } catch (error: any) {
       console.error("[SessionProvider] Error refreshing profile:", error);
+      setError(error);
       setProfile(null);
     }
   };
@@ -79,6 +83,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const syncFromSession = async (nextSession: Session | null) => {
       console.log("[SessionProvider] Syncing session:", !!nextSession);
       setSession(nextSession);
+      setError(null);
 
       if (!nextSession?.user) {
         setProfile(null);
@@ -103,38 +108,43 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             
           if (insertError) {
             console.error("[SessionProvider] Failed to create profile:", insertError);
-            // Only sign out if we really can't create a profile
-            console.log("[SessionProvider] Error creating profile, signing out");
-            await supabase.auth.signOut();
-            setSession(null);
-            setProfile(null);
-            return;
+            
+            // If the error is a duplicate key error (23505), it means the profile exists but we couldn't fetch it.
+            // This is likely an RLS issue or a temporary fetch failure.
+            // DO NOT sign out in this case.
+            if (insertError.code === '23505') {
+              console.log("[SessionProvider] Profile exists (duplicate key), but fetch returned null. Retrying fetch...");
+              // Wait a bit and retry fetch
+              await new Promise(resolve => setTimeout(resolve, 1000));
+              p = await fetchProfile(nextSession.user.id);
+            } else {
+              // Only sign out if we really can't create a profile and it's not a duplicate
+              console.log("[SessionProvider] Error creating profile (not duplicate), signing out");
+              await supabase.auth.signOut();
+              setSession(null);
+              setProfile(null);
+              return;
+            }
+          } else {
+            // Creation successful, try fetching again
+            p = await fetchProfile(nextSession.user.id);
           }
-          
-          // Try fetching again
-          p = await fetchProfile(nextSession.user.id);
         }
 
         if (!active) return;
         
         // If still no profile, then we have a problem
         if (!p) {
-          console.log("[SessionProvider] User still has no profile after creation attempt, signing out");
-          await supabase.auth.signOut();
-          setSession(null);
-          setProfile(null);
-          return;
+          console.log("[SessionProvider] User still has no profile after creation/retry attempt");
+          setError(new Error("Profile not found. Please contact support."));
         }
         
         setProfile(p);
-      } catch (err) {
+      } catch (err: any) {
         console.error("[SessionProvider] Error syncing profile:", err);
         if (!active) return;
         
-        // If there's an error fetching the profile, sign out
-        console.log("[SessionProvider] Error fetching profile, signing out");
-        await supabase.auth.signOut();
-        setSession(null);
+        setError(err);
         setProfile(null);
       }
     };
@@ -180,8 +190,8 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   };
 
   const value = useMemo<SessionContextValue>(
-    () => ({ session, user, profile, loading, refreshProfile, signOut }),
-    [session, user, profile, loading],
+    () => ({ session, user, profile, loading, error, refreshProfile, signOut }),
+    [session, user, profile, loading, error],
   );
 
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;

@@ -1,22 +1,9 @@
 import { Navigate } from "react-router-dom";
 import { useSession } from "@/providers/SessionProvider";
 import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
 
 export default function Home() {
   const { session, loading, profile } = useSession();
-
-  useEffect(() => {
-    // If we have a session but no profile after 3 seconds, sign out
-    const timer = setTimeout(async () => {
-      if (session && !profile && !loading) {
-        console.log("[Home] Session exists but no profile, signing out");
-        await supabase.auth.signOut();
-      }
-    }, 3000);
-
-    return () => clearTimeout(timer);
-  }, [session, profile, loading]);
 
   if (loading) {
     return (

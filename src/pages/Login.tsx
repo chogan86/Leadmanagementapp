@@ -7,6 +7,7 @@ import qepoxyLogo from "@/assets/qepoxy-logos.png";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import { Loader2 } from "lucide-react";
 
 export default function Login() {
   const { session, loading, signOut } = useSession();
@@ -20,7 +21,15 @@ export default function Login() {
     }
   };
 
-  if (!loading && session) return <Navigate to="/" replace />;
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (session) return <Navigate to="/" replace />;
 
   return (
     <div className="relative min-h-screen overflow-hidden bg-background">
