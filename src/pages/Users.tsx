@@ -102,6 +102,13 @@ export default function Users() {
             return;
          }
 
+         const { data: { session } } = await supabase.auth.getSession();
+         if (!session) {
+            toast.error("Session expired. Please log in again.");
+            setSubmitting(false);
+            return;
+         }
+
          // Create new user
          console.log("Calling create-user function...");
          const { data, error } = await supabase.functions.invoke('create-user', {
@@ -110,6 +117,9 @@ export default function Users() {
               password: formData.password,
               full_name: formData.full_name || null,
               role: formData.role,
+            },
+            headers: {
+              Authorization: `Bearer ${session.access_token}`
             }
          });
 
@@ -159,11 +169,21 @@ export default function Users() {
     setSubmitting(true);
 
     try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        toast.error("Session expired. Please log in again.");
+        setSubmitting(false);
+        return;
+      }
+
       console.log("Calling reset-password function...");
       const { data, error } = await supabase.functions.invoke('reset-password', {
         body: {
             userId: resettingProfile.id,
             newPassword: newPassword,
+        },
+        headers: {
+            Authorization: `Bearer ${session.access_token}`
         }
       });
 
@@ -190,19 +210,19 @@ export default function Users() {
     if (!deletingProfile) return;
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
+      const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
-        toast.error("You must be logged in to delete users");
-        return;
+         toast.error("Session expired. Please log in again.");
+         return;
       }
 
       console.log("Calling delete-user function for:", deletingProfile.id);
 
       const { data, error } = await supabase.functions.invoke('delete-user', {
-        body: { userId: deletingProfile.id }
+        body: { userId: deletingProfile.id },
+        headers: {
+            Authorization: `Bearer ${session.access_token}`
+        }
       });
 
       if (error) {
