@@ -8,4 +8,57 @@ const SUPABASE_PUBLISHABLE_KEY =
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+function createCookieStorage() {
+  // Cookie storage persists across different localhost ports (unlike localStorage).
+  // Falls back to in-memory storage in non-browser environments.
+  const memory = new Map<string, string>();
+
+  const isBrowser = typeof document !== "undefined";
+
+  const getCookie = (name: string) => {
+    if (!isBrowser) return memory.get(name) ?? null;
+
+    const pairs = document.cookie.split("; ");
+    for (const p of pairs) {
+      const idx = p.indexOf("=");
+      if (idx === -1) continue;
+      const k = decodeURIComponent(p.slice(0, idx));
+      if (k === name) return decodeURIComponent(p.slice(idx + 1));
+    }
+
+    return null;
+  };
+
+  const setCookie = (name: string, value: string) => {
+    if (!isBrowser) {
+      memory.set(name, value);
+      return;
+    }
+
+    const secure = window.location.protocol === "https:" ? "; Secure" : "";
+    document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+  };
+
+  const deleteCookie = (name: string) => {
+    if (!isBrowser) {
+      memory.delete(name);
+      return;
+    }
+    document.cookie = `${encodeURIComponent(name)}=; Path=/; Max-Age=0; SameSite=Lax`;
+  };
+
+  return {
+    getItem: (key: string) => getCookie(key),
+    setItem: (key: string, value: string) => setCookie(key, value),
+    removeItem: (key: string) => deleteCookie(key),
+  };
+}
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+  auth: {
+    storage: createCookieStorage(),
+    persistSession: true,
+    autoRefreshToken: true,
+    detectSessionInUrl: true,
+  },
+});
