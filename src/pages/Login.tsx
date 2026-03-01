@@ -6,9 +6,19 @@ import { useSession } from "@/providers/SessionProvider";
 import qepoxyLogo from "@/assets/qepoxy-logos.png";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { toast } from "sonner";
 
 export default function Login() {
-  const { session, loading } = useSession();
+  const { session, loading, signOut } = useSession();
+
+  const handleClearSession = async () => {
+    try {
+      await signOut();
+      toast.success("Session cleared. Please sign in again.");
+    } catch (error) {
+      toast.error("Failed to clear session");
+    }
+  };
 
   if (!loading && session) return <Navigate to="/" replace />;
 
@@ -65,7 +75,7 @@ export default function Login() {
             />
           </div>
 
-          <div className="mt-4 pt-4 border-t border-border/60">
+          <div className="mt-4 pt-4 border-t border-border/60 space-y-3">
             <div className="text-center text-sm text-muted-foreground">
               Don't have an account?{" "}
               <Link to="/signup">
@@ -73,6 +83,16 @@ export default function Login() {
                   Sign up
                 </Button>
               </Link>
+            </div>
+            <div className="text-center">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleClearSession}
+                className="text-xs text-muted-foreground hover:text-foreground"
+              >
+                Clear session and try again
+              </Button>
             </div>
           </div>
         </Card>

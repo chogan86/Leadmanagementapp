@@ -69,6 +69,17 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       try {
         const p = await fetchProfile(nextSession.user.id);
         if (!active) return;
+        
+        // If profile is null, the user doesn't exist in the database
+        // Sign them out to prevent hanging
+        if (!p) {
+          console.log("[SessionProvider] User has no profile, signing out");
+          await supabase.auth.signOut();
+          setSession(null);
+          setProfile(null);
+          return;
+        }
+        
         setProfile(p);
       } catch (err) {
         console.error("[SessionProvider] Error syncing profile:", err);
