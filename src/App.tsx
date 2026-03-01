@@ -8,6 +8,7 @@ import Login from "./pages/Login";
 import Signup from "./pages/Signup";
 import ClearSession from "./pages/ClearSession";
 import AuthDebug from "./pages/AuthDebug";
+import CreateUser from "./pages/CreateUser";
 import Capture from "./pages/Capture";
 import Dashboard from "./pages/Dashboard";
 import Monthly from "./pages/Monthly";
@@ -37,6 +38,7 @@ const App = () => (
           <Route path="/signup" element={<Signup />} />
           <Route path="/clear-session" element={<ClearSession />} />
           <Route path="/auth-debug" element={<AuthDebug />} />
+          <Route path="/create-user" element={<CreateUser />} />
 
           <Route path="/capture" element={<Capture />} />
           <Route path="/dashboard" element={<Dashboard />} />
