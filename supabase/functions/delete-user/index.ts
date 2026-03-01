@@ -11,12 +11,14 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  const jsonHeaders = { ...corsHeaders, 'Content-Type': 'application/json' }
+
   try {
     const authHeader = req.headers.get('Authorization')
     if (!authHeader) {
-      return new Response('Unauthorized', {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -36,9 +38,9 @@ serve(async (req) => {
 
     if (userError || !user) {
       console.error('[delete-user] Error verifying user:', userError)
-      return new Response('Unauthorized', {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -51,18 +53,18 @@ serve(async (req) => {
 
     if (profileError || !profile || profile.role !== 'admin') {
       console.error('[delete-user] User is not admin:', profileError)
-      return new Response('Forbidden - Admin access required', {
+      return new Response(JSON.stringify({ error: 'Forbidden - Admin access required' }), {
         status: 403,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
     const { userId } = await req.json()
 
     if (!userId) {
-      return new Response('Missing required field: userId', {
+      return new Response(JSON.stringify({ error: 'Missing required field: userId' }), {
         status: 400,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -70,9 +72,9 @@ serve(async (req) => {
 
     // Prevent deleting yourself
     if (userId === user.id) {
-      return new Response('Cannot delete your own account', {
+      return new Response(JSON.stringify({ error: 'Cannot delete your own account' }), {
         status: 400,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -81,9 +83,9 @@ serve(async (req) => {
 
     if (deleteError) {
       console.error('[delete-user] Error deleting user:', deleteError)
-      return new Response(deleteError.message, {
+      return new Response(JSON.stringify({ error: deleteError.message }), {
         status: 400,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -94,15 +96,15 @@ serve(async (req) => {
         success: true,
       }),
       {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: jsonHeaders
       }
     )
 
   } catch (error) {
     console.error('[delete-user] Unexpected error:', error)
-    return new Response('Internal server error', {
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
-      headers: corsHeaders
+      headers: jsonHeaders
     })
   }
 })

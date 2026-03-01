@@ -11,12 +11,14 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  const jsonHeaders = { ...corsHeaders, 'Content-Type': 'application/json' }
+
   try {
     const authHeader = req.headers.get('Authorization')
     if (!authHeader) {
-      return new Response('Unauthorized', {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -36,9 +38,9 @@ serve(async (req) => {
 
     if (userError || !user) {
       console.error('[create-user] Error verifying user:', userError)
-      return new Response('Unauthorized', {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -51,18 +53,18 @@ serve(async (req) => {
 
     if (profileError || !profile || profile.role !== 'admin') {
       console.error('[create-user] User is not admin:', profileError)
-      return new Response('Forbidden - Admin access required', {
+      return new Response(JSON.stringify({ error: 'Forbidden - Admin access required' }), {
         status: 403,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
     const { email, password, full_name, role } = await req.json()
 
     if (!email || !password || !role) {
-      return new Response('Missing required fields: email, password, role', {
+      return new Response(JSON.stringify({ error: 'Missing required fields: email, password, role' }), {
         status: 400,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -80,17 +82,17 @@ serve(async (req) => {
 
     if (createError) {
       console.error('[create-user] Error creating user:', createError)
-      return new Response(createError.message, {
+      return new Response(JSON.stringify({ error: createError.message }), {
         status: 400,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
     if (!userData.user) {
       console.error('[create-user] No user data returned')
-      return new Response('Failed to create user', {
+      return new Response(JSON.stringify({ error: 'Failed to create user' }), {
         status: 500,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -109,9 +111,9 @@ serve(async (req) => {
       console.error('[create-user] Error upserting profile:', profileInsertError)
       // Rollback: delete the user if profile creation fails
       await supabase.auth.admin.deleteUser(userData.user.id)
-      return new Response('Failed to create user profile', {
+      return new Response(JSON.stringify({ error: 'Failed to create user profile' }), {
         status: 500,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -126,15 +128,15 @@ serve(async (req) => {
         }
       }),
       {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: jsonHeaders
       }
     )
 
   } catch (error) {
     console.error('[create-user] Unexpected error:', error)
-    return new Response('Internal server error', {
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
-      headers: corsHeaders
+      headers: jsonHeaders
     })
   }
 })

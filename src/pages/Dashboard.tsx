@@ -19,7 +19,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { Search, Filter, Download, Edit2, Eye, Loader2, DollarSign, Calendar, Building2, User, Phone, Mail, Plus, Image as ImageIcon, Users as UsersIcon } from "lucide-react";
+import { Search, Filter, Download, Edit2, Eye, Loader2, DollarSign, Phone, Mail, Plus, Image as ImageIcon, Users as UsersIcon, Ruler, BriefcaseBusiness } from "lucide-react";
 
 interface Lead {
   id: number;
@@ -226,31 +226,35 @@ export default function Dashboard() {
 
   const exportToCSV = () => {
     const headers = [
-      "ID",
+      "Status",
+      "Project Name",
+      "Project Size",
       "Customer Name",
       "Contact",
+      "Budget",
       "Email",
       "Source",
       "Industry",
-      "Status",
-      "Budget",
       "Won Value",
       "Created By",
       "Created At",
+      "ID",
     ];
 
     const rows = filteredLeads.map((lead) => [
-      lead.id,
+      lead.status,
+      lead.site_name || "",
+      lead.project_size || "",
       lead.customer_name,
       lead.customer_contact || "",
+      lead.budget || "",
       lead.customer_email || "",
       lead.lead_source || "",
       lead.industry_name || "",
-      lead.status,
-      lead.budget || "",
       lead.won_value || "",
       lead.created_by_name || "",
       new Date(lead.created_at).toLocaleDateString(),
+      lead.id,
     ]);
 
     const csvContent = [headers, ...rows]
@@ -279,7 +283,7 @@ export default function Dashboard() {
                 <h1 className="text-2xl font-semibold tracking-tight">Lead Dashboard</h1>
                 {unansweredQuestions > 0 && (
                   <Badge variant="destructive" className="ml-2">
-                    {unansweredQuestions} unanswered question{unansweredQuestions !== 1 ? 's' : ''}
+                    {unansweredQuestions} unanswered question{unansweredQuestions !== 1 ? "s" : ""}
                   </Badge>
                 )}
               </div>
@@ -413,7 +417,16 @@ export default function Dashboard() {
                                   )}
                                 </div>
                                 {lead.site_name && (
-                                  <p className="text-sm text-muted-foreground mt-1">{lead.site_name}</p>
+                                  <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                    <BriefcaseBusiness className="h-3 w-3" />
+                                    <span className="truncate">{lead.site_name}</span>
+                                  </div>
+                                )}
+                                {lead.project_size && (
+                                  <div className="flex items-center gap-2 text-sm text-muted-foreground mt-1">
+                                    <Ruler className="h-3 w-3" />
+                                    <span className="truncate">{lead.project_size}</span>
+                                  </div>
                                 )}
                               </div>
                               {getStatusBadge(lead.status)}
@@ -426,22 +439,6 @@ export default function Dashboard() {
                               </div>
                             )}
 
-                            {lead.customer_email && (
-                              <div className="flex items-center gap-2 text-sm">
-                                <Mail className="h-3 w-3 text-muted-foreground" />
-                                <span className="text-muted-foreground break-all">{lead.customer_email}</span>
-                              </div>
-                            )}
-
-                            <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                              {lead.lead_source && (
-                                <span>Source: {lead.lead_source}</span>
-                              )}
-                              {lead.industry_name && (
-                                <span>Industry: {lead.industry_name}</span>
-                              )}
-                            </div>
-
                             {lead.budget && (
                               <div className="flex items-center gap-2 text-sm">
                                 <DollarSign className="h-3 w-3 text-muted-foreground" />
@@ -452,7 +449,7 @@ export default function Dashboard() {
                             {lead.photo_count && lead.photo_count > 0 && (
                               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                 <ImageIcon className="h-3 w-3" />
-                                <span>{lead.photo_count} photo{lead.photo_count !== 1 ? 's' : ''}</span>
+                                <span>{lead.photo_count} photo{lead.photo_count !== 1 ? "s" : ""}</span>
                               </div>
                             )}
 
@@ -490,66 +487,53 @@ export default function Dashboard() {
                     <Table>
                       <TableHeader>
                         <TableRow>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Project</TableHead>
+                          <TableHead>Size</TableHead>
                           <TableHead>Customer</TableHead>
                           <TableHead>Contact</TableHead>
-                          <TableHead>Source</TableHead>
-                          <TableHead>Industry</TableHead>
-                          <TableHead>Status</TableHead>
                           <TableHead>Budget</TableHead>
-                          <TableHead>Created</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
                       <TableBody>
                         {filteredLeads.map((lead) => (
                           <TableRow key={lead.id}>
+                            <TableCell>{getStatusBadge(lead.status)}</TableCell>
                             <TableCell className="font-medium">
                               <div className="flex flex-col">
-                                <div className="flex items-center gap-2">
-                                  <span>{lead.customer_name}</span>
-                                  {leadsWithUnanswered.has(lead.id) && (
-                                    <Badge variant="destructive" className="text-xs">
-                                      Needs Answer
-                                    </Badge>
-                                  )}
-                                </div>
-                                {lead.site_name && (
-                                  <span className="text-xs text-muted-foreground">
-                                    {lead.site_name}
-                                  </span>
-                                )}
+                                <span className="truncate max-w-[18rem]">{lead.site_name || "—"}</span>
                                 {lead.photo_count && lead.photo_count > 0 && (
                                   <div className="flex items-center gap-1 text-xs text-muted-foreground mt-1">
                                     <ImageIcon className="h-3 w-3" />
-                                    {lead.photo_count} photo{lead.photo_count !== 1 ? 's' : ''}
+                                    {lead.photo_count} photo{lead.photo_count !== 1 ? "s" : ""}
                                   </div>
                                 )}
                               </div>
                             </TableCell>
+                            <TableCell>{lead.project_size || "—"}</TableCell>
                             <TableCell>
-                              <div className="space-y-1">
-                                {lead.customer_contact && (
-                                  <div className="flex items-center gap-1 text-sm">
-                                    <Phone className="h-3 w-3" />
-                                    {lead.customer_contact}
-                                  </div>
-                                )}
-                                {lead.customer_email && (
-                                  <div className="flex items-center gap-1 text-sm">
-                                    <Mail className="h-3 w-3" />
-                                    {lead.customer_email}
-                                  </div>
+                              <div className="flex items-center gap-2">
+                                <span className="font-medium">{lead.customer_name}</span>
+                                {leadsWithUnanswered.has(lead.id) && (
+                                  <Badge variant="destructive" className="text-xs">
+                                    Needs Answer
+                                  </Badge>
                                 )}
                               </div>
                             </TableCell>
-                            <TableCell>{lead.lead_source || "-"}</TableCell>
-                            <TableCell>{lead.industry_name || "-"}</TableCell>
-                            <TableCell>{getStatusBadge(lead.status)}</TableCell>
                             <TableCell>
-                              {lead.budget ? `$${lead.budget.toLocaleString()}` : "-"}
+                              {lead.customer_contact ? (
+                                <div className="flex items-center gap-2">
+                                  <Phone className="h-3 w-3 text-muted-foreground" />
+                                  <span>{lead.customer_contact}</span>
+                                </div>
+                              ) : (
+                                "—"
+                              )}
                             </TableCell>
                             <TableCell>
-                              {new Date(lead.created_at).toLocaleDateString()}
+                              {lead.budget ? `$${lead.budget.toLocaleString()}` : "—"}
                             </TableCell>
                             <TableCell className="text-right">
                               <div className="flex justify-end gap-2">
@@ -557,6 +541,7 @@ export default function Dashboard() {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => navigate(`/leads/${lead.id}`)}
+                                  title="View lead"
                                 >
                                   <Eye className="h-4 w-4" />
                                 </Button>
@@ -564,6 +549,7 @@ export default function Dashboard() {
                                   variant="ghost"
                                   size="sm"
                                   onClick={() => handleEditClick(lead)}
+                                  title="Update status"
                                 >
                                   <Edit2 className="h-4 w-4" />
                                 </Button>

@@ -11,12 +11,14 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders })
   }
 
+  const jsonHeaders = { ...corsHeaders, 'Content-Type': 'application/json' }
+
   try {
     const authHeader = req.headers.get('Authorization')
     if (!authHeader) {
-      return new Response('Unauthorized', {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -36,9 +38,9 @@ serve(async (req) => {
 
     if (userError || !user) {
       console.error('[reset-password] Error verifying user:', userError)
-      return new Response('Unauthorized', {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
         status: 401,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -51,25 +53,25 @@ serve(async (req) => {
 
     if (profileError || !profile || profile.role !== 'admin') {
       console.error('[reset-password] User is not admin:', profileError)
-      return new Response('Forbidden - Admin access required', {
+      return new Response(JSON.stringify({ error: 'Forbidden - Admin access required' }), {
         status: 403,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
     const { userId, newPassword } = await req.json()
 
     if (!userId || !newPassword) {
-      return new Response('Missing required fields: userId, newPassword', {
+      return new Response(JSON.stringify({ error: 'Missing required fields: userId, newPassword' }), {
         status: 400,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
     if (newPassword.length < 6) {
-      return new Response('Password must be at least 6 characters', {
+      return new Response(JSON.stringify({ error: 'Password must be at least 6 characters' }), {
         status: 400,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -82,9 +84,9 @@ serve(async (req) => {
 
     if (updateError) {
       console.error('[reset-password] Error updating password:', updateError)
-      return new Response(updateError.message, {
+      return new Response(JSON.stringify({ error: updateError.message }), {
         status: 400,
-        headers: corsHeaders
+        headers: jsonHeaders
       })
     }
 
@@ -95,15 +97,15 @@ serve(async (req) => {
         success: true,
       }),
       {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        headers: jsonHeaders
       }
     )
 
   } catch (error) {
     console.error('[reset-password] Unexpected error:', error)
-    return new Response('Internal server error', {
+    return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500,
-      headers: corsHeaders
+      headers: jsonHeaders
     })
   }
 })

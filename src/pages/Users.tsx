@@ -20,6 +20,15 @@ interface Profile {
   created_at: string;
 }
 
+async function parseEdgeFunctionResponse(res: Response) {
+  const text = await res.text();
+  try {
+    return text ? JSON.parse(text) : {};
+  } catch {
+    return { message: text };
+  }
+}
+
 export default function Users() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -103,31 +112,33 @@ export default function Users() {
       setSubmitting(true);
 
       try {
-              const { data: { session } } = await supabase.auth.getSession();
-              
-              if (!session) {
-                toast.error("You must be logged in to create users");
-                return;
-              }
-      
-              const response = await fetch(
-                "https://rorrhkvoyvphkafldmui.supabase.co/functions/v1/create-user",
-                {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${session.access_token}`,
-                  },
-                  body: JSON.stringify({
-                    email: formData.email,
-                    password: formData.password,
-                    full_name: formData.full_name || null,
-                    role: formData.role,
-                  }),
-                }
-              );
+        const {
+          data: { session },
+        } = await supabase.auth.getSession();
 
-        const data = await response.json();
+        if (!session) {
+          toast.error("You must be logged in to create users");
+          return;
+        }
+
+        const response = await fetch(
+          "https://rorrhkvoyvphkafldmui.supabase.co/functions/v1/create-user",
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({
+              email: formData.email,
+              password: formData.password,
+              full_name: formData.full_name || null,
+              role: formData.role,
+            }),
+          },
+        );
+
+        const data = await parseEdgeFunctionResponse(response);
 
         if (!response.ok) {
           throw new Error(data.error || data.message || "Failed to create user");
@@ -183,8 +194,10 @@ export default function Users() {
     setSubmitting(true);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
       if (!session) {
         toast.error("You must be logged in to reset passwords");
         return;
@@ -202,10 +215,10 @@ export default function Users() {
             userId: resettingProfile.id,
             newPassword: newPassword,
           }),
-        }
+        },
       );
 
-      const data = await response.json();
+      const data = await parseEdgeFunctionResponse(response);
 
       if (!response.ok) {
         throw new Error(data.error || data.message || "Failed to reset password");
@@ -230,8 +243,10 @@ export default function Users() {
     if (!deletingProfile) return;
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+
       if (!session) {
         toast.error("You must be logged in to delete users");
         return;
@@ -248,10 +263,10 @@ export default function Users() {
           body: JSON.stringify({
             userId: deletingProfile.id,
           }),
-        }
+        },
       );
 
-      const data = await response.json();
+      const data = await parseEdgeFunctionResponse(response);
 
       if (!response.ok) {
         throw new Error(data.error || data.message || "Failed to delete user");
@@ -590,13 +605,16 @@ export default function Users() {
               <AlertDialogHeader>
                 <AlertDialogTitle>Delete User</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Are you sure you want to delete "{deletingProfile?.full_name || 'this user'}"? This action
+                  Are you sure you want to delete "{deletingProfile?.full_name || "this user"}"? This action
                   cannot be undone.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                <AlertDialogAction
+                  onClick={handleDelete}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
                   Delete
                 </AlertDialogAction>
               </AlertDialogFooter>
