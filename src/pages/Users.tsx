@@ -20,15 +20,6 @@ interface Profile {
   created_at: string;
 }
 
-async function parseEdgeFunctionResponse(res: Response) {
-  const text = await res.text();
-  try {
-    return text ? JSON.parse(text) : {};
-  } catch {
-    return { message: text };
-  }
-}
-
 export default function Users() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -102,63 +93,35 @@ export default function Users() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    if (isCreating) {
-      // Create new user
-      if (!formData.email || !formData.password) {
-        toast.error("Email and password are required");
-        return;
-      }
+    setSubmitting(true);
+    try {
+      if (isCreating) {
+         if (!formData.email || !formData.password) {
+            toast.error("Email and password are required");
+            setSubmitting(false);
+            return;
+         }
 
-      setSubmitting(true);
-
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (!session) {
-          toast.error("You must be logged in to create users");
-          return;
-        }
-
-        const response = await fetch(
-          "https://rorrhkvoyvphkafldmui.supabase.co/functions/v1/create-user",
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${session.access_token}`,
-            },
-            body: JSON.stringify({
+         // Create new user
+         console.log("Calling create-user function...");
+         const { data, error } = await supabase.functions.invoke('create-user', {
+            body: {
               email: formData.email,
               password: formData.password,
               full_name: formData.full_name || null,
               role: formData.role,
-            }),
-          },
-        );
+            }
+         });
 
-        const data = await parseEdgeFunctionResponse(response);
+         if (error) throw error;
+         if (data?.error) throw new Error(data.error);
 
-        if (!response.ok) {
-          throw new Error(data.error || data.message || "Failed to create user");
-        }
+         toast.success("User created successfully");
+      } else {
+         // Update existing user
+         if (!editingProfile) return;
 
-        toast.success("User created successfully");
-        setDialogOpen(false);
-        fetchProfiles();
-      } catch (error) {
-        console.error("Error creating user:", error);
-        toast.error(error instanceof Error ? error.message : "Failed to create user");
-      } finally {
-        setSubmitting(false);
-      }
-    } else {
-      // Update existing user
-      if (!editingProfile) return;
-
-      try {
-        const { error } = await supabase
+         const { error } = await supabase
           .from("profiles")
           .update({
             full_name: formData.full_name.trim() || null,
@@ -167,14 +130,16 @@ export default function Users() {
           .eq("id", editingProfile.id);
 
         if (error) throw error;
-
         toast.success("User updated successfully");
-        setDialogOpen(false);
-        fetchProfiles();
-      } catch (error) {
-        console.error("Error updating user:", error);
-        toast.error("Failed to update user");
       }
+
+      setDialogOpen(false);
+      fetchProfiles();
+    } catch (error: any) {
+      console.error("Error saving user:", error);
+      toast.error(error.message || "Failed to save user");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -203,32 +168,23 @@ export default function Users() {
         return;
       }
 
-      const response = await fetch(
-        "https://rorrhkvoyvphkafldmui.supabase.co/functions/v1/reset-password",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({
+      console.log("Calling reset-password function...");
+      const { data, error } = await supabase.functions.invoke('reset-password', {
+        body: {
             userId: resettingProfile.id,
             newPassword: newPassword,
-          }),
-        },
-      );
+        }
+      });
 
-      const data = await parseEdgeFunctionResponse(response);
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || "Failed to reset password");
-      }
+      if (error) throw error;
+      if (data?.error) throw new Error(data.error);
 
       toast.success("Password reset successfully");
       setResetPasswordDialogOpen(false);
-    } catch (error) {
+      setNewPassword(""); // Clear password
+    } catch (error: any) {
       console.error("Error resetting password:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to reset password");
+      toast.error(error.message || "Failed to reset password");
     } finally {
       setSubmitting(false);
     }
@@ -252,32 +208,29 @@ export default function Users() {
         return;
       }
 
-      const response = await fetch(
-        "https://rorrhkvoyvphkafldmui.supabase.co/functions/v1/delete-user",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${session.access_token}`,
-          },
-          body: JSON.stringify({
-            userId: deletingProfile.id,
-          }),
-        },
-      );
+      console.log("Calling delete-user function for:", deletingProfile.id);
 
-      const data = await parseEdgeFunctionResponse(response);
+      const { data, error } = await supabase.functions.invoke('delete-user', {
+        body: { userId: deletingProfile.id }
+      });
 
-      if (!response.ok) {
-        throw new Error(data.error || data.message || "Failed to delete user");
+      if (error) {
+        console.error("Supabase function error:", error);
+        throw error;
       }
 
+      if (data?.error) {
+         console.error("Function returned error:", data.error);
+         throw new Error(data.error);
+      }
+      
+      console.log("Delete successful:", data);
       toast.success("User deleted successfully");
       setDeleteDialogOpen(false);
       fetchProfiles();
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error deleting user:", error);
-      toast.error(error instanceof Error ? error.message : "Failed to delete user");
+      toast.error(error.message || "Failed to delete user");
     }
   };
 
