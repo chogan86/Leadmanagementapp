@@ -30,7 +30,9 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2, Trash2, Image as ImageIcon, Edit2, MessageSquare, HelpCircle, Send } from "lucide-react";
+import { ArrowLeft, Phone, Mail, Building2, FileText, DollarSign, Calendar, Check, X, Loader2, Trash2, Image as ImageIcon, Edit2, MessageSquare, HelpCircle, Send, Download } from "lucide-react";
+import jsPDF from "jspdf";
+import autoTable from "jspdf-autotable";
 
 interface Lead {
   id: number;
@@ -105,6 +107,7 @@ export default function LeadDetail() {
   const [newNote, setNewNote] = useState("");
   const [isQuestion, setIsQuestion] = useState(false);
   const [submittingNote, setSubmittingNote] = useState(false);
+  const [generatingPdf, setGeneratingPdf] = useState(false);
   const [editForm, setEditForm] = useState({
     customer_name: "",
     site_name: "",
@@ -216,6 +219,144 @@ export default function LeadDetail() {
       setNotes(formattedNotes);
     } catch (error) {
       console.error("Error fetching notes:", error);
+    }
+  };
+
+  const generatePDF = () => {
+    if (!lead) return;
+    setGeneratingPdf(true);
+
+    try {
+      const doc = new jsPDF();
+      
+      // Header
+      doc.setFontSize(20);
+      doc.text("Lead Details", 14, 20);
+      doc.setFontSize(12);
+      doc.setTextColor(100);
+      doc.text(`Generated on ${new Date().toLocaleDateString()}`, 14, 28);
+      doc.setTextColor(0);
+
+      let yPos = 35;
+
+      // Status Badge
+      doc.setFontSize(10);
+      doc.setFillColor(200, 200, 200); // Gray background for badge-like look
+      doc.rect(14, yPos - 5, 40, 8, "F");
+      doc.text(`Status: ${lead.status.toUpperCase()}`, 16, yPos);
+      yPos += 15;
+
+      // Customer Info
+      doc.setFontSize(14);
+      doc.text("Customer Information", 14, yPos);
+      yPos += 5;
+
+      autoTable(doc, {
+        startY: yPos,
+        head: [['Field', 'Value']],
+        body: [
+          ['Customer Name', lead.customer_name],
+          ['Contact', lead.customer_contact || '—'],
+          ['Email', lead.customer_email || '—'],
+          ['Industry', lead.industry_name || '—'],
+          ['Lead Source', lead.lead_source || '—'],
+        ],
+        theme: 'striped',
+        headStyles: { fillColor: [41, 128, 185] },
+      });
+
+      yPos = (doc as any).lastAutoTable.finalY + 15;
+
+      // Site & Project Info
+      doc.setFontSize(14);
+      doc.text("Site & Project Details", 14, yPos);
+      yPos += 5;
+
+      autoTable(doc, {
+        startY: yPos,
+        head: [['Field', 'Value']],
+        body: [
+          ['Site Name', lead.site_name || '—'],
+          ['Site Address', lead.site_address || '—'],
+          ['Project Size', lead.project_size || '—'],
+          ['Budget', lead.budget ? `$${lead.budget.toLocaleString()}` : '—'],
+          ['Timeframe', lead.timeframe || '—'],
+          ['Won Value', lead.won_value ? `$${lead.won_value.toLocaleString()}` : '—'],
+        ],
+        theme: 'striped',
+        headStyles: { fillColor: [41, 128, 185] },
+      });
+
+      yPos = (doc as any).lastAutoTable.finalY + 15;
+
+      // Description
+      if (lead.project_description) {
+        doc.setFontSize(14);
+        doc.text("Description", 14, yPos);
+        yPos += 5;
+        doc.setFontSize(10);
+        const splitDescription = doc.splitTextToSize(lead.project_description, 180);
+        doc.text(splitDescription, 14, yPos);
+        yPos += splitDescription.length * 5 + 10;
+      }
+
+      // Requirements
+      doc.setFontSize(14);
+      doc.text("Requirements & Conditions", 14, yPos);
+      yPos += 5;
+
+      const requirements = [
+        ['Power Required', lead.power_required ? 'Yes' : 'No'],
+        ['Rubbish Removal', lead.rubbish_removal ? 'Yes' : 'No'],
+        ['Construction Site', lead.construction_site ? 'Yes' : 'No'],
+        ['Night Works', lead.night_works ? 'Yes' : 'No'],
+        ['Weekend Works', lead.weekend_works ? 'Yes' : 'No'],
+      ];
+
+      autoTable(doc, {
+        startY: yPos,
+        body: requirements,
+        theme: 'plain',
+        styles: { cellPadding: 1, fontSize: 10 },
+      });
+
+      yPos = (doc as any).lastAutoTable.finalY + 15;
+
+      // Notes
+      if (notes.length > 0) {
+        doc.addPage();
+        yPos = 20;
+        doc.setFontSize(14);
+        doc.text("Notes & Questions", 14, yPos);
+        yPos += 5;
+
+        const noteRows = notes.map(note => [
+          new Date(note.created_at).toLocaleDateString(),
+          note.user_name || 'Unknown',
+          note.is_question ? 'Question' : 'Note',
+          note.content
+        ]);
+
+        autoTable(doc, {
+          startY: yPos,
+          head: [['Date', 'User', 'Type', 'Content']],
+          body: noteRows,
+          theme: 'striped',
+          headStyles: { fillColor: [41, 128, 185] },
+          columnStyles: {
+            3: { cellWidth: 80 } // Wrap content column
+          }
+        });
+      }
+
+      // Save
+      doc.save(`lead-${lead.id}-${lead.customer_name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}.pdf`);
+      toast.success("PDF downloaded successfully");
+    } catch (error) {
+      console.error("Error generating PDF:", error);
+      toast.error("Failed to generate PDF");
+    } finally {
+      setGeneratingPdf(false);
     }
   };
 
@@ -426,6 +567,19 @@ export default function LeadDetail() {
                 {getStatusBadge(lead.status)}
               </div>
               <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  onClick={generatePDF}
+                  disabled={generatingPdf}
+                  className="flex-1 sm:flex-none"
+                >
+                  {generatingPdf ? (
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="mr-2 h-4 w-4" />
+                  )}
+                  PDF
+                </Button>
                 {canEdit() && (
                   <Button
                     variant="outline"
