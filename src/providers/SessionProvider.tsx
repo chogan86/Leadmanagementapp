@@ -24,18 +24,32 @@ const SessionContext = createContext<SessionContextValue | null>(null);
 
 async function fetchProfile(userId: string): Promise<Profile | null> {
   console.log("[SessionProvider] Fetching profile for user:", userId);
-  const { data, error } = await supabase
-    .from("profiles")
-    .select("id, role, full_name, created_at")
-    .eq("id", userId)
-    .maybeSingle();
+  
+  // Add timeout to prevent hanging
+  const timeoutPromise = new Promise<never>((_, reject) => {
+    setTimeout(() => reject(new Error("Profile fetch timeout")), 5000);
+  });
 
-  if (error) {
-    console.error("[SessionProvider] Error fetching profile:", error);
+  try {
+    const data = await Promise.race([
+      supabase
+        .from("profiles")
+        .select("id, role, full_name, created_at")
+        .eq("id", userId)
+        .maybeSingle(),
+      timeoutPromise,
+    ]);
+
+    if (data.error) {
+      console.error("[SessionProvider] Error fetching profile:", data.error);
+      throw data.error;
+    }
+    console.log("[SessionProvider] Profile fetched:", data.data);
+    return data.data as Profile | null;
+  } catch (error) {
+    console.error("[SessionProvider] Profile fetch failed:", error);
     throw error;
   }
-  console.log("[SessionProvider] Profile fetched:", data);
-  return data as Profile | null;
 }
 
 export function SessionProvider({ children }: { children: React.ReactNode }) {
@@ -50,8 +64,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       setProfile(null);
       return;
     }
-    const p = await fetchProfile(user.id);
-    setProfile(p);
+    try {
+      const p = await fetchProfile(user.id);
+      setProfile(p);
+    } catch (error) {
+      console.error("[SessionProvider] Error refreshing profile:", error);
+      setProfile(null);
+    }
   };
 
   useEffect(() => {
@@ -84,6 +103,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       } catch (err) {
         console.error("[SessionProvider] Error syncing profile:", err);
         if (!active) return;
+        
+        // If there's an error fetching the profile, sign out
+        console.log("[SessionProvider] Error fetching profile, signing out");
+        await supabase.auth.signOut();
+        setSession(null);
         setProfile(null);
       }
     };
