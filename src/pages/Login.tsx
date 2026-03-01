@@ -12,6 +12,26 @@ import { Loader2 } from "lucide-react";
 export default function Login() {
   const { session, loading, signOut } = useSession();
 
+  const handleFixAccount = async () => {
+    try {
+      toast.info("Repairing account... this may take a few seconds.");
+      const { data, error } = await supabase.functions.invoke('create-admin-user');
+      
+      if (error) {
+        throw error;
+      }
+      
+      if (data?.error) {
+        throw new Error(data.error);
+      }
+      
+      toast.success("Account repaired successfully! You can now log in.");
+    } catch (error: any) {
+      console.error("Error repairing account:", error);
+      toast.error(`Repair failed: ${error.message || "Unknown error"}`);
+    }
+  };
+
   const handleClearSession = async () => {
     try {
       await signOut();
@@ -93,7 +113,7 @@ export default function Login() {
                 </Button>
               </Link>
             </div>
-            <div className="text-center">
+            <div className="text-center flex flex-col gap-2">
               <Button
                 variant="ghost"
                 size="sm"
@@ -101,6 +121,15 @@ export default function Login() {
                 className="text-xs text-muted-foreground hover:text-foreground"
               >
                 Clear session and try again
+              </Button>
+              
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleFixAccount}
+                className="text-xs text-blue-500 hover:text-blue-600 font-medium"
+              >
+                Repair Login (Click if stuck)
               </Button>
             </div>
           </div>

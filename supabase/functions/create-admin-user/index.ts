@@ -24,67 +24,64 @@ serve(async (req) => {
       }
     })
 
-    console.log('[create-admin-user] Creating admin user...')
+    console.log('[create-admin-user] Processing Chris user fix...')
 
-    // Create user with admin API
-    const { data: userData, error: createError } = await supabase.auth.admin.createUser({
-      email: 'admin@qepoxy.com',
-      password: 'admin123',
-      email_confirm: true,
-      user_metadata: {
-        full_name: 'Admin User',
+    const email = 'chris@qepoxy.com.au';
+    const password = 'Holden86!';
+
+    // 1. Get the user by email
+    const { data: { users }, error: listError } = await supabase.auth.admin.listUsers();
+    const user = users.find(u => u.email === email);
+
+    if (!user) {
+        // Create if doesn't exist
+        console.log('[create-admin-user] User not found, creating...');
+        const { data: createData, error: createError } = await supabase.auth.admin.createUser({
+            email,
+            password,
+            email_confirm: true,
+            user_metadata: { full_name: 'Chris', role: 'admin' }
+        });
+        if (createError) throw createError;
+        
+        // Create profile
+        await supabase.from('profiles').insert({
+            id: createData.user!.id,
+            full_name: 'Chris',
+            role: 'admin'
+        });
+        
+        return new Response(JSON.stringify({ success: true, message: "User created" }), { headers: jsonHeaders });
+    }
+
+    // 2. Update password if exists
+    console.log('[create-admin-user] User found, updating password...');
+    const { error: updateError } = await supabase.auth.admin.updateUserById(user.id, {
+        password: password,
+        email_confirm: true,
+        user_metadata: { ...user.user_metadata, role: 'admin', full_name: 'Chris' }
+    });
+
+    if (updateError) {
+        console.error('[create-admin-user] Update error:', updateError);
+        return new Response(JSON.stringify({ error: updateError.message }), { status: 400, headers: jsonHeaders });
+    }
+
+    // 3. Ensure profile
+    const { error: profileError } = await supabase.from('profiles').upsert({
+        id: user.id,
+        full_name: 'Chris',
         role: 'admin'
-      }
-    })
-
-    if (createError) {
-      console.error('[create-admin-user] Error creating user:', createError)
-      return new Response(JSON.stringify({ error: createError.message }), {
-        status: 400,
-        headers: jsonHeaders
-      })
-    }
-
-    if (!userData.user) {
-      console.error('[create-admin-user] No user data returned')
-      return new Response(JSON.stringify({ error: 'Failed to create user' }), {
-        status: 500,
-        headers: jsonHeaders
-      })
-    }
-
-    // Create profile
-    const { error: profileError } = await supabase
-      .from('profiles')
-      .insert({
-        id: userData.user.id,
-        full_name: 'Admin User',
-        role: 'admin',
-      })
+    });
 
     if (profileError) {
-      console.error('[create-admin-user] Error creating profile:', profileError)
-      // Rollback: delete the user if profile creation fails
-      await supabase.auth.admin.deleteUser(userData.user.id)
-      return new Response(JSON.stringify({ error: 'Failed to create user profile' }), {
-        status: 500,
-        headers: jsonHeaders
-      })
+        console.error('[create-admin-user] Profile error:', profileError);
     }
-
-    console.log('[create-admin-user] Admin user created successfully:', userData.user.id)
 
     return new Response(
       JSON.stringify({
         success: true,
-        user: {
-          id: userData.user.id,
-          email: userData.user.email,
-        },
-        credentials: {
-          email: 'admin@qepoxy.com',
-          password: 'admin123'
-        }
+        message: "User updated successfully"
       }),
       {
         headers: jsonHeaders
