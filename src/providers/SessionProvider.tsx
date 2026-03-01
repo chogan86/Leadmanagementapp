@@ -118,12 +118,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
               await new Promise(resolve => setTimeout(resolve, 1000));
               p = await fetchProfile(nextSession.user.id);
             } else {
-              // Only sign out if we really can't create a profile and it's not a duplicate
-              console.log("[SessionProvider] Error creating profile (not duplicate), signing out");
-              await supabase.auth.signOut();
-              setSession(null);
-              setProfile(null);
-              return;
+              // Even if creation fails, DO NOT sign out.
+              // This allows debugging and prevents login loops.
+              console.log("[SessionProvider] Error creating profile (not duplicate). NOT signing out to allow debugging.");
+              // await supabase.auth.signOut();
+              // setSession(null);
+              // setProfile(null);
+              // return;
             }
           } else {
             // Creation successful, try fetching again
@@ -143,6 +144,12 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       } catch (err: any) {
         console.error("[SessionProvider] Error syncing profile:", err);
         if (!active) return;
+        
+        // DO NOT sign out on error
+        // console.log("[SessionProvider] Error fetching profile, signing out");
+        // await supabase.auth.signOut();
+        // setSession(null);
+        // setProfile(null);
         
         setError(err);
         setProfile(null);
