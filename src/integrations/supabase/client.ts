@@ -3,19 +3,21 @@ import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = "https://rorrhkvoyvphkafldmui.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY =
-  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvcnJoa3ZveXZwaGthZmxkbXVpIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzIxNTYwNTcsImV4cCI6MjA4NzczMjA1N30.JiVUnd9U8fc00zbfDujWvu7z8fYrcv5yYHcJSB99NHQ";
+  "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJvcnJoa3Z2b3l2cGhrYWZsZG11aSIsInJvbGUiOiJhbm9uIiwiaWF0IjoxNzcyMTU2MDU3LCJleHAiOjIwODc3MzIwNTN9.JiVUnd9U8fc00zbfDujWvu7z8fYrcv5yYHcJSB99NHQ";
 
 // Import the supabase client like this:
 // import { supabase } from "@/integrations/supabase/client";
 
 function createCookieStorage() {
   // Cookie storage persists across different localhost ports.
-  // IMPORTANT: Cookies have a ~4KB limit, so we chunk values across multiple cookies.
+  // IMPORTANT: Cookies have a ~4KB limit, so we store URL-encoded data and chunk it.
   const memory = new Map<string, string>();
   const isBrowser = typeof document !== "undefined";
-  const CHUNK_SIZE = 3800;
 
-  const getCookie = (name: string) => {
+  // Limit is ~4096 bytes per cookie. Keep a comfortable buffer for name/attrs.
+  const ENCODED_CHUNK_SIZE = 2400;
+
+  const getCookieRaw = (name: string) => {
     if (!isBrowser) return memory.get(name) ?? null;
 
     const pairs = document.cookie.split("; ");
@@ -23,20 +25,20 @@ function createCookieStorage() {
       const idx = p.indexOf("=");
       if (idx === -1) continue;
       const k = decodeURIComponent(p.slice(0, idx));
-      if (k === name) return decodeURIComponent(p.slice(idx + 1));
+      if (k === name) return p.slice(idx + 1) || "";
     }
 
     return null;
   };
 
-  const setCookie = (name: string, value: string) => {
+  const setCookieRaw = (name: string, rawValue: string) => {
     if (!isBrowser) {
-      memory.set(name, value);
+      memory.set(name, rawValue);
       return;
     }
 
     const secure = window.location.protocol === "https:" ? "; Secure" : "";
-    document.cookie = `${encodeURIComponent(name)}=${encodeURIComponent(value)}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
+    document.cookie = `${encodeURIComponent(name)}=${rawValue}; Path=/; Max-Age=31536000; SameSite=Lax${secure}`;
   };
 
   const deleteCookie = (name: string) => {
@@ -48,8 +50,8 @@ function createCookieStorage() {
   };
 
   const clearChunks = (key: string) => {
-    const countRaw = getCookie(`${key}.__chunks`);
-    const count = countRaw ? Number.parseInt(countRaw, 10) : NaN;
+    const countRaw = getCookieRaw(`${key}.__chunks`);
+    const count = countRaw ? Number.parseInt(decodeURIComponent(countRaw), 10) : NaN;
 
     deleteCookie(key);
     deleteCookie(`${key}.__chunks`);
@@ -61,48 +63,60 @@ function createCookieStorage() {
       return;
     }
 
-    // Fallback: best-effort delete a reasonable number of chunks.
-    for (let i = 0; i < 20; i++) {
+    for (let i = 0; i < 30; i++) {
       deleteCookie(`${key}.${i}`);
     }
   };
 
   return {
     getItem: (key: string) => {
-      const countRaw = getCookie(`${key}.__chunks`);
-      const count = countRaw ? Number.parseInt(countRaw, 10) : NaN;
+      const countRaw = getCookieRaw(`${key}.__chunks`);
+      const count = countRaw ? Number.parseInt(decodeURIComponent(countRaw), 10) : NaN;
 
       if (Number.isFinite(count) && count > 0) {
-        let out = "";
+        let encoded = "";
         for (let i = 0; i < count; i++) {
-          const part = getCookie(`${key}.${i}`);
+          const part = getCookieRaw(`${key}.${i}`);
           if (part == null) return null;
-          out += part;
+          encoded += part;
         }
-        return out;
+
+        try {
+          return decodeURIComponent(encoded);
+        } catch {
+          return null;
+        }
       }
 
-      // Back-compat: single-cookie value.
-      return getCookie(key);
+      // Back-compat: single-cookie value (may have been stored encoded or plain).
+      const single = getCookieRaw(key);
+      if (single == null) return null;
+      try {
+        return decodeURIComponent(single);
+      } catch {
+        return single;
+      }
     },
     setItem: (key: string, value: string) => {
       clearChunks(key);
 
+      const encoded = encodeURIComponent(value);
+
       if (!isBrowser) {
-        memory.set(key, value);
+        memory.set(key, encoded);
         return;
       }
 
-      if (value.length <= CHUNK_SIZE) {
-        setCookie(key, value);
+      if (encoded.length <= ENCODED_CHUNK_SIZE) {
+        setCookieRaw(key, encoded);
         return;
       }
 
-      const chunks = Math.ceil(value.length / CHUNK_SIZE);
-      setCookie(`${key}.__chunks`, String(chunks));
+      const chunks = Math.ceil(encoded.length / ENCODED_CHUNK_SIZE);
+      setCookieRaw(`${key}.__chunks`, encodeURIComponent(String(chunks)));
       for (let i = 0; i < chunks; i++) {
-        const part = value.slice(i * CHUNK_SIZE, (i + 1) * CHUNK_SIZE);
-        setCookie(`${key}.${i}`, part);
+        const part = encoded.slice(i * ENCODED_CHUNK_SIZE, (i + 1) * ENCODED_CHUNK_SIZE);
+        setCookieRaw(`${key}.${i}`, part);
       }
     },
     removeItem: (key: string) => {
