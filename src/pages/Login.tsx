@@ -12,6 +12,29 @@ import { Loader2 } from "lucide-react";
 export default function Login() {
   const { session, loading, signOut } = useSession();
 
+  // Custom login handler for debugging
+  const handleManualLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const email = (document.getElementById('email') as HTMLInputElement).value;
+    const password = (document.getElementById('password') as HTMLInputElement).value;
+    
+    console.log("Attempting manual login with:", email);
+    toast.info("Signing in...");
+    
+    const { data, error } = await supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) {
+      console.error("Login error:", error);
+      toast.error(`Login failed: ${error.message} (${error.status || 'No status'})`);
+    } else {
+      console.log("Login success:", data);
+      toast.success("Login successful!");
+    }
+  };
+
   const handleFixAccount = async () => {
     try {
       toast.info("Repairing account... this may take a few seconds.");
@@ -72,6 +95,10 @@ export default function Login() {
           </div>
 
           <div className="mt-6">
+            <div className="tabs mb-4 flex gap-2 justify-center">
+               {/* Optional: Add tabs to switch between Auth UI and Manual Form if needed */}
+            </div>
+
             <Auth
               supabaseClient={supabase}
               providers={[]}
@@ -102,6 +129,33 @@ export default function Login() {
               }}
               theme="light"
             />
+            
+            {/* Fallback Manual Login Form for debugging */}
+            <div className="mt-8 border-t pt-4">
+              <div className="text-xs text-muted-foreground mb-2 text-center uppercase tracking-wider font-semibold">
+                Debug Login
+              </div>
+              <form onSubmit={handleManualLogin} className="space-y-3">
+                <input 
+                  id="email" 
+                  type="email" 
+                  placeholder="Email" 
+                  className="w-full px-3 py-2 border rounded-md text-sm"
+                  defaultValue="chris@qepoxy.com.au"
+                />
+                <input 
+                  id="password" 
+                  type="password" 
+                  placeholder="Password" 
+                  className="w-full px-3 py-2 border rounded-md text-sm"
+                  defaultValue="Holden86!"
+                />
+                <Button type="submit" variant="secondary" className="w-full h-8 text-xs">
+                  Try Manual Login
+                </Button>
+              </form>
+            </div>
+
           </div>
 
           <div className="mt-4 pt-4 border-t border-border/60 space-y-3">

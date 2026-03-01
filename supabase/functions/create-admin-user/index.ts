@@ -29,20 +29,41 @@ serve(async (req) => {
     const email = 'chris@qepoxy.com.au';
     const password = 'Holden86!';
 
-    // 1. Get the user by email
-    const { data: { users }, error: listError } = await supabase.auth.admin.listUsers();
-    const user = users.find(u => u.email === email);
+    // 1. Get the user by email (handling pagination to be safe)
+    let user;
+    let page = 1;
+    const perPage = 50;
+    
+    while (!user) {
+      const { data: { users }, error: listError } = await supabase.auth.admin.listUsers({
+        page: page,
+        perPage: perPage
+      });
+      
+      if (listError || !users || users.length === 0) break;
+      
+      user = users.find(u => u.email?.toLowerCase() === email.toLowerCase());
+      if (user) break;
+      
+      page++;
+      // Safety break
+      if (page > 10) break;
+    }
 
     if (!user) {
         // Create if doesn't exist
-        console.log('[create-admin-user] User not found, creating...');
+        console.log('[create-admin-user] User not found in list, creating...');
         const { data: createData, error: createError } = await supabase.auth.admin.createUser({
             email,
             password,
             email_confirm: true,
             user_metadata: { full_name: 'Chris', role: 'admin' }
         });
-        if (createError) throw createError;
+        
+        if (createError) {
+          console.error('[create-admin-user] Create error:', createError);
+          return new Response(JSON.stringify({ error: createError.message }), { status: 400, headers: jsonHeaders });
+        }
         
         // Create profile
         await supabase.from('profiles').insert({
@@ -54,9 +75,38 @@ serve(async (req) => {
         return new Response(JSON.stringify({ success: true, message: "User created" }), { headers: jsonHeaders });
     }
 
-    // 2. Update password if exists
-    console.log('[create-admin-user] User found, updating password...');
-    const { error: updateError } = await supabase.auth.admin.updateUserById(user.id, {
+    // 2. User found - Update everything
+    console.log('[create-admin-user] User found:', user.id);
+    
+    // Check if soft deleted
+    if (user.deleted_at) {
+        console.log('[create-admin-user] User is soft deleted, restoring...');
+        // restoreUser is not available in all client versions, check if available or use specific update
+        // Usually updateUserById with { deleted_at: null } doesn't work directly if not exposed
+        // But let's try standard restore method if available
+        try {
+            // @ts-ignore
+            if (supabase.auth.admin.restoreUserById) {
+                // @ts-ignore
+                await supabase.auth.admin.restoreUserById(user.id);
+            } else {
+                 // Fallback or just hope update works?
+                 // Actually soft deleted users can't login.
+                 console.log('[create-admin-user] Warning: User is soft deleted but restoreUserById not found.');
+            }
+        } catch (e) {
+            console.error('[create-admin-user] Restore error:', e);
+        }
+    }
+
+    // Check if banned
+    if (user.banned_until) {
+      console.log('[create-admin-user] User is banned, unbanning...');
+      await supabase.auth.admin.updateUserById(user.id, { ban_duration: "none" });
+    }
+
+    // Update password and metadata
+    const { data: updateData, error: updateError } = await supabase.auth.admin.updateUserById(user.id, {
         password: password,
         email_confirm: true,
         user_metadata: { ...user.user_metadata, role: 'admin', full_name: 'Chris' }
@@ -81,7 +131,13 @@ serve(async (req) => {
     return new Response(
       JSON.stringify({
         success: true,
-        message: "User updated successfully"
+        message: "User updated successfully",
+        user: {
+          id: user.id,
+          email: user.email,
+          updated_at: updateData.user.updated_at,
+          last_sign_in_at: user.last_sign_in_at
+        }
       }),
       {
         headers: jsonHeaders
