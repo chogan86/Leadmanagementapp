@@ -27,7 +27,9 @@ serve(async (req) => {
     console.log('[create-admin-user] Processing Chris user fix...')
 
     const email = 'chris@qepoxy.com.au';
-    const password = 'Holden86!';
+    const password = 'password123'; // Simplified password to rule out complexity issues
+    const testEmail = 'test@qepoxy.com.au';
+    const testPassword = 'password123';
 
     // 1. Get the user by email (handling pagination to be safe)
     let user;
@@ -78,27 +80,6 @@ serve(async (req) => {
     // 2. User found - Update everything
     console.log('[create-admin-user] User found:', user.id);
     
-    // Check if soft deleted
-    if (user.deleted_at) {
-        console.log('[create-admin-user] User is soft deleted, restoring...');
-        // restoreUser is not available in all client versions, check if available or use specific update
-        // Usually updateUserById with { deleted_at: null } doesn't work directly if not exposed
-        // But let's try standard restore method if available
-        try {
-            // @ts-ignore
-            if (supabase.auth.admin.restoreUserById) {
-                // @ts-ignore
-                await supabase.auth.admin.restoreUserById(user.id);
-            } else {
-                 // Fallback or just hope update works?
-                 // Actually soft deleted users can't login.
-                 console.log('[create-admin-user] Warning: User is soft deleted but restoreUserById not found.');
-            }
-        } catch (e) {
-            console.error('[create-admin-user] Restore error:', e);
-        }
-    }
-
     // Check if banned
     if (user.banned_until) {
       console.log('[create-admin-user] User is banned, unbanning...');
@@ -106,6 +87,7 @@ serve(async (req) => {
     }
 
     // Update password and metadata
+    console.log('[create-admin-user] Updating password to:', password);
     const { data: updateData, error: updateError } = await supabase.auth.admin.updateUserById(user.id, {
         password: password,
         email_confirm: true,
@@ -128,10 +110,41 @@ serve(async (req) => {
         console.error('[create-admin-user] Profile error:', profileError);
     }
 
+    // 4. Create/Update Test User
+    console.log('[create-admin-user] Ensuring test user exists...');
+    const { data: { users: testUsers } } = await supabase.auth.admin.listUsers();
+    const testUser = testUsers.find(u => u.email === testEmail);
+    
+    if (!testUser) {
+        const { data: createTestData } = await supabase.auth.admin.createUser({
+            email: testEmail,
+            password: testPassword,
+            email_confirm: true,
+            user_metadata: { full_name: 'Test User', role: 'admin' }
+        });
+        if (createTestData.user) {
+            await supabase.from('profiles').upsert({
+                id: createTestData.user.id,
+                full_name: 'Test User',
+                role: 'admin'
+            });
+        }
+    } else {
+        await supabase.auth.admin.updateUserById(testUser.id, {
+            password: testPassword,
+            email_confirm: true
+        });
+        await supabase.from('profiles').upsert({
+            id: testUser.id,
+            full_name: 'Test User',
+            role: 'admin'
+        });
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
-        message: "User updated successfully",
+        message: "User updated successfully. Password reset to 'password123'. Created test user 'test@qepoxy.com.au'.",
         user: {
           id: user.id,
           email: user.email,

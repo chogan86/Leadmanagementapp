@@ -48,7 +48,7 @@ export default function Login() {
         throw new Error(data.error);
       }
       
-      toast.success("Account repaired successfully! You can now log in.");
+      toast.success(data?.message || "Account repaired successfully! You can now log in.");
     } catch (error: any) {
       console.error("Error repairing account:", error);
       toast.error(`Repair failed: ${error.message || "Unknown error"}`);
