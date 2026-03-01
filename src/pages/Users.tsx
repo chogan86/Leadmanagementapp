@@ -159,15 +159,6 @@ export default function Users() {
     setSubmitting(true);
 
     try {
-      const {
-        data: { session },
-      } = await supabase.auth.getSession();
-
-      if (!session) {
-        toast.error("You must be logged in to reset passwords");
-        return;
-      }
-
       console.log("Calling reset-password function...");
       const { data, error } = await supabase.functions.invoke('reset-password', {
         body: {
