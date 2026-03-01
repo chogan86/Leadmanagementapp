@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import {
+  type ChartConfig,
   ChartContainer,
   ChartLegend,
   ChartLegendContent,
@@ -22,7 +23,6 @@ import {
   LineChart,
   Pie,
   PieChart,
-  ResponsiveContainer,
   XAxis,
   YAxis,
 } from "recharts";
@@ -315,6 +315,12 @@ export default function Monthly() {
     count: { label: "Leads", color: "hsl(var(--chart-3))" },
   };
 
+  const projectSizeConfig = useMemo<ChartConfig>(() => {
+    return Object.fromEntries(
+      byProjectSize.map((x) => [x.size, { label: x.size }]),
+    );
+  }, [byProjectSize]);
+
   const projectSizeColors = [
     "hsl(var(--chart-1))",
     "hsl(var(--chart-2))",
@@ -430,29 +436,27 @@ export default function Monthly() {
               </CardHeader>
               <CardContent>
                 <ChartContainer config={trendConfig} className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <LineChart data={trend} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                      <XAxis dataKey="label" tickLine={false} axisLine={false} />
-                      <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Line
-                        type="monotone"
-                        dataKey="leads"
-                        stroke="var(--color-leads)"
-                        strokeWidth={2.5}
-                        dot={false}
-                      />
-                      <Line
-                        type="monotone"
-                        dataKey="quoting"
-                        stroke="var(--color-quoting)"
-                        strokeWidth={2.5}
-                        dot={false}
-                      />
-                      <ChartLegend content={<ChartLegendContent />} />
-                    </LineChart>
-                  </ResponsiveContainer>
+                  <LineChart data={trend} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} />
+                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Line
+                      type="monotone"
+                      dataKey="leads"
+                      stroke="var(--color-leads)"
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                    <Line
+                      type="monotone"
+                      dataKey="quoting"
+                      stroke="var(--color-quoting)"
+                      strokeWidth={2.5}
+                      dot={false}
+                    />
+                    <ChartLegend content={<ChartLegendContent />} />
+                  </LineChart>
                 </ChartContainer>
               </CardContent>
             </Card>
@@ -467,15 +471,13 @@ export default function Monthly() {
               </CardHeader>
               <CardContent>
                 <ChartContainer config={statusConfig} className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={byStatus} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                      <XAxis dataKey="label" tickLine={false} axisLine={false} interval={0} height={56} />
-                      <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="count" radius={[12, 12, 12, 12]} fill="var(--color-count)" />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <BarChart data={byStatus} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="label" tickLine={false} axisLine={false} interval={0} height={56} />
+                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Bar dataKey="count" radius={[12, 12, 12, 12]} fill="var(--color-count)" />
+                  </BarChart>
                 </ChartContainer>
               </CardContent>
             </Card>
@@ -492,15 +494,13 @@ export default function Monthly() {
               </CardHeader>
               <CardContent>
                 <ChartContainer config={industryConfig} className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={byIndustry} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                      <XAxis dataKey="industry" tickLine={false} axisLine={false} interval={0} height={56} />
-                      <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="count" radius={[12, 12, 12, 12]} fill="var(--color-count)" />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <BarChart data={byIndustry} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="industry" tickLine={false} axisLine={false} interval={0} height={56} />
+                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Bar dataKey="count" radius={[12, 12, 12, 12]} fill="var(--color-count)" />
+                  </BarChart>
                 </ChartContainer>
               </CardContent>
             </Card>
@@ -511,26 +511,24 @@ export default function Monthly() {
                 <div className="text-sm text-muted-foreground">Focused month distribution</div>
               </CardHeader>
               <CardContent>
-                <div className="h-64">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <PieChart>
-                      <ChartTooltip content={<ChartTooltipContent nameKey="size" />} />
-                      <Pie
-                        data={byProjectSize}
-                        dataKey="count"
-                        nameKey="size"
-                        innerRadius={52}
-                        outerRadius={82}
-                        paddingAngle={2}
-                      >
-                        {byProjectSize.map((_, idx) => (
-                          <Cell key={idx} fill={projectSizeColors[idx % projectSizeColors.length]} />
-                        ))}
-                      </Pie>
-                      <ChartLegend content={<ChartLegendContent nameKey="size" />} />
-                    </PieChart>
-                  </ResponsiveContainer>
-                </div>
+                <ChartContainer config={projectSizeConfig} className="h-64 w-full">
+                  <PieChart>
+                    <ChartTooltip content={<ChartTooltipContent nameKey="size" />} />
+                    <Pie
+                      data={byProjectSize}
+                      dataKey="count"
+                      nameKey="size"
+                      innerRadius={52}
+                      outerRadius={82}
+                      paddingAngle={2}
+                    >
+                      {byProjectSize.map((_, idx) => (
+                        <Cell key={idx} fill={projectSizeColors[idx % projectSizeColors.length]} />
+                      ))}
+                    </Pie>
+                    <ChartLegend content={<ChartLegendContent nameKey="size" />} />
+                  </PieChart>
+                </ChartContainer>
               </CardContent>
             </Card>
           </div>
@@ -543,15 +541,13 @@ export default function Monthly() {
               </CardHeader>
               <CardContent>
                 <ChartContainer config={bucketConfig} className="h-64 w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={budgetBuckets} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
-                      <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
-                      <XAxis dataKey="bucket" tickLine={false} axisLine={false} interval={0} height={56} />
-                      <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
-                      <ChartTooltip content={<ChartTooltipContent />} />
-                      <Bar dataKey="count" radius={[12, 12, 12, 12]} fill="var(--color-count)" />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  <BarChart data={budgetBuckets} margin={{ left: 8, right: 8, top: 8, bottom: 0 }}>
+                    <CartesianGrid vertical={false} stroke="hsl(var(--border))" />
+                    <XAxis dataKey="bucket" tickLine={false} axisLine={false} interval={0} height={56} />
+                    <YAxis allowDecimals={false} tickLine={false} axisLine={false} width={28} />
+                    <ChartTooltip content={<ChartTooltipContent />} />
+                    <Bar dataKey="count" radius={[12, 12, 12, 12]} fill="var(--color-count)" />
+                  </BarChart>
                 </ChartContainer>
               </CardContent>
             </Card>
